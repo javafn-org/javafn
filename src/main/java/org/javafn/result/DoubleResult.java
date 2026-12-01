@@ -16,7 +16,6 @@ import java.util.function.DoubleToIntFunction;
 import java.util.function.DoubleToLongFunction;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.Function;
-import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collector;
@@ -41,9 +40,6 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
         return new DoubleResult.Err(err);
     }
     /** Create a new DoubleResult wrapping an error message. */
-    static Err err(final String errorMessage) {
-        return new DoubleResult.Err(AnyError.from(errorMessage));
-    }
     static @NonNull Err err(@NonNull @PrintFormat final String errorMessage, final Object... args) {
         return new Err(AnyError.from(errorMessage, args));
     }
@@ -341,7 +337,9 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
 
         @Override public boolean isOk() { return true; }
 
+        @Override public double expectDouble() { return value; }
         @Override public double expectOk() { return value; }
+        @Override public @NonNull Double expectObj() { return value; }
 
         @Override public OptionalDouble opt() { return OptionalDouble.of(value); }
 

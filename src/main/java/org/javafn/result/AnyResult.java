@@ -151,4 +151,65 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @return this, unmodified
      */
     @NonNull THIS ifErr(@NonNull Consumer<AnyError> fn);
+
+    /**
+     * Unsafe operation, only safe in a branch opposite a test against err
+     * or inside a branch that checked {@link #isOk()}.
+     * Access the ok value as an object (boxing any primitives) or throw an exception.
+     * <pre>{@code
+     * final Result<String> res = ...;
+     * if (res instanceof Err<?> e) {
+     *     return e.into();
+     * }
+     * final String value = res.expectObj();
+     * }</pre>
+     * @return the ok value in this Result
+     * @throws IllegalStateException if this AnyResult is not actually an Ok
+     */
+    default @NonNull OK expectObj() { throw new IllegalStateException("Called expectObj on AnyResult that was not an Ok variant"); }
+    /**
+     * Unsafe operation, only safe in a branch opposite a test against err
+     * or inside a branch that checked {@link #isOk()}.
+     * Access the ok value or throw an exception.
+     * <pre>{@code
+     * final IntResult res = ...;
+     * if (res instanceof Err e) {
+     *     return e.into();
+     * }
+     * final int value = res.expectInt();
+     * }</pre>
+     * @return the ok value in this Result
+     * @throws IllegalStateException if this AnyResult is not actually an IntResult.Ok
+     */
+    default int expectInt() { throw new IllegalStateException("Called expectInt on AnyResult that was not an Ok int variant"); }
+    /**
+     * Unsafe operation, only safe in a branch opposite a test against err
+     * or inside a branch that checked {@link #isOk()}.
+     * Access the ok value or throw an exception.
+     * <pre>{@code
+     * final LongResult res = ...;
+     * if (res instanceof Err e) {
+     *     return e.into();
+     * }
+     * final long value = res.expectLong();
+     * }</pre>
+     * @return the ok value in this Result
+     * @throws IllegalStateException if this AnyResult is not actually a LongResult.Ok
+     */
+    default long expectLong() { throw new IllegalStateException("Called expectLong on AnyResult that was not an Ok long variant"); }
+    /**
+     * Unsafe operation, only safe in a branch opposite a test against err
+     * or inside a branch that checked {@link #isOk()}.
+     * Access the ok value or throw an exception.
+     * <pre>{@code
+     * final DoubleResult res = ...;
+     * if (res instanceof Err e) {
+     *     return e.into();
+     * }
+     * final double value = res.expectDouble();
+     * }</pre>
+     * @return the ok value in this Result
+     * @throws IllegalStateException if this AnyResult is not actually a DoubleResult.Ok
+     */
+    default double expectDouble() { throw new IllegalStateException("Called expectDouble on AnyResult that was not an Ok double variant"); }
 }

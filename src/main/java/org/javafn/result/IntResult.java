@@ -40,9 +40,6 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
         return new Err(err);
     }
     /** Create a new IntResult wrapping an error message. */
-    static Err err(final String errorMessage) {
-        return new Err(AnyError.from(errorMessage));
-    }
     static @NonNull Err err(@NonNull @PrintFormat final String errorMessage, final Object... args) {
         return new Err(AnyError.from(errorMessage, args));
     }
@@ -344,7 +341,9 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
 
         @Override public boolean isOk() { return true; }
 
+        @Override public int expectInt() { return value; }
         @Override public int expectOk() { return value; }
+        @Override public @NotNull Integer expectObj() { return value; }
 
         @Override public OptionalInt opt() { return OptionalInt.of(value); }
 

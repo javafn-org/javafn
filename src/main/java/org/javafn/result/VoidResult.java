@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.NonNull;
 import edu.umd.cs.findbugs.annotations.Nullable;
 import org.intellij.lang.annotations.PrintFormat;
 import org.javafn.utils.Expect;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Optional;
@@ -36,19 +37,17 @@ import java.util.stream.Collector;
  */
 public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult> permits VoidResult.Err, VoidResult.Ok {
     enum Unit { NIL }
+
     /**
      * Create a new Result indicating success with no associated value.
      */
-    static @NonNull Ok ok() {return new Ok();}
+    static @NonNull Ok ok() {return Ok.INSTANCE;}
 
     /** Create a new Result wrapping an error value. */
     static  @NonNull Err err(@NonNull final AnyError err) {
         return new Err(err);
     }
     /** Create a new Result wrapping an error message. */
-    static  @NonNull Err err(@NonNull final String errorMessage) {
-        return new Err(AnyError.from(errorMessage));
-    }
     static @NonNull Err err(@NonNull @PrintFormat final String errorMessage, final Object... args) {
         return new Err(AnyError.from(errorMessage, args));
     }
@@ -73,6 +72,26 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      */
     static @NonNull Collector<VoidResult, ?, VoidResultBatch> batch() {
         return VoidResultBatch.collector();
+    }
+
+    /**
+     * Unsafe operation, only safe in a branch opposite a test against err
+     * or inside a branch that checked {@link #isOk()}.
+     * Access the singular ok value or throw an exception.
+     * <pre>{@code
+     * final VoidResult res = ...;
+     * if (res instanceof Err e) {
+     *     return e.into();
+     * }
+     * final Unit value = res.expectOk();
+     * }</pre>
+     * Note that the ok value of a void result is fairly useless.  This method is included for
+     * compatibility with the other result types.
+     * @return the ok value in this VoidResult
+     * @throws IllegalStateException if this VoidResult is not actually an Ok
+     */
+    default @NonNull Unit expectOk() {
+        throw new IllegalStateException("Expected VoidResult to be an Ok instance, but it was not");
     }
 
     @Override default VoidResult res() { return this; }
@@ -269,9 +288,12 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         }
     }
 
-    record Ok() implements VoidResult {
-
+    enum Ok implements VoidResult {
+        INSTANCE ;
         @Override public boolean isOk() { return true; }
+
+        @Override public @NotNull Unit expectOk() { return Unit.NIL; }
+        @Override public @NotNull Unit expectObj() { return Unit.NIL; }
 
         @Override public <Q> @NonNull Result<Q> map(@NonNull final Function<AnyError, AnyError> fnErr, @NonNull final Supplier<Q> fnOk) {
             return Result.ok(fnOk.get());

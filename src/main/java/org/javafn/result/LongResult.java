@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
-import java.util.function.DoubleFunction;
 import java.util.function.Function;
 import java.util.function.LongConsumer;
 import java.util.function.LongFunction;
@@ -41,9 +40,6 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
         return new LongResult.Err(err);
     }
     /** Create a new LongResult wrapping an error message. */
-    static Err err(final String errorMessage) {
-        return new LongResult.Err(AnyError.from(errorMessage));
-    }
     static @NonNull Err err(@NonNull @PrintFormat final String errorMessage, final Object... args) {
         return new Err(AnyError.from(errorMessage, args));
     }
@@ -336,7 +332,9 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
 
         @Override public boolean isOk() { return true; }
 
+        @Override public long expectLong() { return value; }
         @Override public long expectOk() { return value; }
+        @Override public @NonNull Long expectObj() { return value; }
 
         @Override public OptionalLong opt() { return OptionalLong.of(value); }
 
