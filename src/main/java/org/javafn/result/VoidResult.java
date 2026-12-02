@@ -421,6 +421,9 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         public static  @NonNull Predicate<VoidResult> filter(@NonNull final BooleanSupplier fn) {
             return res -> res.filter(fn);
         }
+        public static @NonNull Predicate<VoidResult> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
+            return res -> res.isOkOrPeek(fn);
+        }
         public static  @NonNull Predicate<VoidResult> isOkAnd(@NonNull final BooleanSupplier fn) {
             return res -> res.isOkAnd(fn);
         }

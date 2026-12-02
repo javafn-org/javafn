@@ -431,6 +431,9 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
         public static  Predicate<IntResult> filter(final IntPredicate fn) {
             return res -> res.filter(fn);
         }
+        public static @NonNull Predicate<IntResult> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
+            return res -> res.isOkOrPeek(fn);
+        }
         public static  Predicate<IntResult> isOkAnd(final IntPredicate fn) {
             return res -> res.isOkAnd(fn);
         }

@@ -422,6 +422,9 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
         public static  Predicate<LongResult> filter(final LongPredicate fn) {
             return res -> res.filter(fn);
         }
+        public static @NonNull Predicate<LongResult> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
+            return res -> res.isOkOrPeek(fn);
+        }
         public static  Predicate<LongResult> isOkAnd(final LongPredicate fn) {
             return res -> res.isOkAnd(fn);
         }

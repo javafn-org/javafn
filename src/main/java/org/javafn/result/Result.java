@@ -561,6 +561,9 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         public static <OK> @NonNull Predicate<Result<OK>> filter(@NonNull final Predicate<OK> fn) {
             return res -> res.filter(fn);
         }
+        public static <OK> @NonNull Predicate<Result<OK>> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
+            return res -> res.isOkOrPeek(fn);
+        }
         public static <OK> @NonNull Predicate<Result<OK>> isOkAnd(@NonNull final Predicate<OK> fn) {
             return res -> res.isOkAnd(fn);
         }

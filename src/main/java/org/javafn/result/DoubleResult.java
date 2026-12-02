@@ -427,6 +427,9 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
         public static  Predicate<DoubleResult> filter(final DoublePredicate fn) {
             return res -> res.filter(fn);
         }
+        public static @NonNull Predicate<DoubleResult> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
+            return res -> res.isOkOrPeek(fn);
+        }
         public static  Predicate<DoubleResult> isOkAnd(final DoublePredicate fn) {
             return res -> res.isOkAnd(fn);
         }
