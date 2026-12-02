@@ -247,6 +247,7 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
         public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
+        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
         @Override public @NotNull AnyError expectErr() { return value; }
 
         @Override public @NotNull Optional<AnyError> optErr() { return Optional.ofNullable(value); }
@@ -349,7 +350,7 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
         @Override public Result<Long> boxed() { return Result.ok(value); }
 
         @Override public boolean filter(final LongPredicate fn) { return fn.test(value); }
-
+        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { return true; }
         @Override public boolean isOkAnd(LongPredicate fn) { return fn.test(value); }
 
         @Override public LongResult ifOk(final LongConsumer fn) {

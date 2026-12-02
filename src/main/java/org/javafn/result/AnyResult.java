@@ -28,6 +28,13 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
     default boolean isOk() { return false; }
 
     /**
+     * Similar to {@code AnyResult#isOk}, return true if this is an ok variant, false otherwise,
+     * executing the side effect for the error case.
+     * This is useful for logging an error, then filtering it from a stream in a single step.
+     */
+    boolean isOkOrPeek(Consumer<AnyError> fn);
+
+    /**
      * Return true if this is an err variant, false otherwise.
      * This function is useful in a stream pipeline.
      * <pre>{@code

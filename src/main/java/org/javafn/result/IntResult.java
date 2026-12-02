@@ -255,6 +255,7 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
         public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
+        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
         @Override public @NotNull AnyError expectErr() { return value; }
 
         @Override public @NotNull Optional<AnyError> optErr() { return Optional.ofNullable(value); }
@@ -358,7 +359,7 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
         @Override public Result<Integer> boxed() { return Result.ok(value); }
 
         @Override public boolean filter(final IntPredicate fn) { return fn.test(value); }
-
+        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { return true; }
         @Override public boolean isOkAnd(IntPredicate fn) { return fn.test(value); }
 
         @Override public IntResult ifOk(final IntConsumer fn) {

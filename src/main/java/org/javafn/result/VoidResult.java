@@ -235,6 +235,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         public @NonNull VoidResult.Err intoVoid() { return this; }
 
+        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
         @Override public @NonNull AnyError expectErr() { return value; }
 
         @Override public @NonNull Optional<AnyError> optErr() { return Optional.of(value); }
@@ -305,7 +306,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         @Override public @NonNull DoubleResult mapToDouble(@NonNull final DoubleSupplier fn) { return DoubleResult.ok(fn.getAsDouble()); }
 
         @Override public boolean filter(@NonNull final BooleanSupplier fn) { return fn.getAsBoolean(); }
-
+        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { return true; }
         @Override public boolean isOkAnd(@NonNull final BooleanSupplier fn) { return fn.getAsBoolean(); }
 
         @Override public @NonNull VoidResult ifOk(@NonNull final Runnable fn) {

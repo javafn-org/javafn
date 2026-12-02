@@ -325,11 +325,13 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
 
         public <Z> @NonNull Err<Z> into() { return err(value); }
 
+
         public @NonNull IntResult.Err intoInt() { return IntResult.err(value); }
         public @NonNull LongResult.Err intoLong() { return LongResult.err(value); }
         public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
+        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
         @Override public @NonNull AnyError expectErr() { return value; }
 
         @Override public @NonNull Optional<AnyError> optErr() { return Optional.of(value); }
@@ -433,7 +435,7 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         @Override public @NonNull DoubleResult mapToDouble(@NonNull final ToDoubleFunction<OK> fn) { return DoubleResult.ok(fn.applyAsDouble(value)); }
 
         @Override public boolean filter(@NonNull final Predicate<OK> fn) { return fn.test(value); }
-
+        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { return true; }
         @Override public boolean isOkAnd(@NonNull final Predicate<OK> fn) { return fn.test(value); }
 
         @Override public @NonNull Result<OK> ifOk(@NonNull final Consumer<OK> fn) {
