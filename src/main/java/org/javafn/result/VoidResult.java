@@ -143,6 +143,11 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      */
     default boolean isOkAnd(@NonNull BooleanSupplier fn) { return false; }
 
+    @Override default @NonNull VoidResult peek(@NonNull Consumer<VoidResult> fn) {
+        fn.accept(this);
+        return this;
+    }
+
     @Override default @NonNull VoidResult ifErr(@NonNull Consumer<AnyError> fn) {
         return this;
     }

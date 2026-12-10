@@ -139,6 +139,11 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      */
     default boolean isOkAnd(DoublePredicate fn) { return false; }
 
+    @Override default @NonNull DoubleResult peek(@NonNull Consumer<DoubleResult> fn) {
+        fn.accept(this);
+        return this;
+    }
+
     @Override default @NotNull DoubleResult ifErr(final @NotNull Consumer<AnyError> fn) {
         return this;
     }

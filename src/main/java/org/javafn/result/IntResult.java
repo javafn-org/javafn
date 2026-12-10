@@ -140,6 +140,11 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
      */
     default boolean isOkAnd(IntPredicate fn) { return false; }
 
+    @Override default @NonNull IntResult peek(@NonNull Consumer<IntResult> fn) {
+        fn.accept(this);
+        return this;
+    }
+
     @Override default @NonNull IntResult ifErr(final @NonNull Consumer<AnyError> fn) {
         return this;
     }

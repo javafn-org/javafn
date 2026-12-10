@@ -134,6 +134,11 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
      */
     default boolean isOkAnd(LongPredicate fn) { return false; }
 
+    @Override default @NonNull LongResult peek(@NonNull Consumer<LongResult> fn) {
+        fn.accept(this);
+        return this;
+    }
+
     @Override default @NotNull LongResult ifErr(final @NotNull Consumer<AnyError> fn) {
         return this;
     }

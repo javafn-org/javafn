@@ -31,6 +31,11 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * Similar to {@code AnyResult#isOk}, return true if this is an ok variant, false otherwise,
      * executing the side effect for the error case.
      * This is useful for logging an error, then filtering it from a stream in a single step.
+     * <pre>{@code
+     * somestreamofResults
+     *     .filter(res -> res.isOkOrPeek(err -> System.err.println(err.message()))
+     *     .map(Result::expectOk)...
+     * }</pre>
      */
     boolean isOkOrPeek(Consumer<AnyError> fn);
 
@@ -145,6 +150,8 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * and if not an err, return unmodified.
      */
     @NonNull THIS withContext(@NonNull @PrintFormat String msgFormat, Object... args);
+
+    @NonNull THIS peek(@NonNull Consumer<THIS> fn);
 
     /**
      * Apply the supplied consumer to the wrapped err value, or if this is an ok, perform no operation.

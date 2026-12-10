@@ -193,6 +193,11 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
      */
     default boolean isOkAnd(@NonNull Predicate<OK> fn) { return false; }
 
+    @Override default @NonNull Result<OK> peek(@NonNull Consumer<Result<OK>> fn) {
+        fn.accept(this);
+        return this;
+    }
+
     @Override default @NonNull Result<OK> ifErr(@NonNull Consumer<AnyError> fn) {
         return this;
     }
