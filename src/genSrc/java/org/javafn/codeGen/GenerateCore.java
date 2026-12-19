@@ -7,11 +7,14 @@ import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.expr.AssignExpr;
+import com.github.javaparser.ast.expr.BinaryExpr;
+import com.github.javaparser.ast.expr.ClassExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.InstanceOfExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
+import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.stmt.BlockStmt;
@@ -113,7 +116,8 @@ public class GenerateCore {
                 {
                     final Result<DecodedPrefix> maybeDecoded = DecodedPrefix.decodePrefix(nm);
                     if (maybeDecoded instanceof Result.Err<DecodedPrefix> err) return err.into();
-                    p = maybeDecoded.expectOk();
+                    else if (maybeDecoded instanceof Result.Ok<DecodedPrefix> ok) p = ok.value();
+                    else throw Expect.exhaustiveMatchOnSealedType(Result.class);
                 }
 
                 return parseInt(p.remainder, p.radix)
@@ -127,7 +131,8 @@ public class GenerateCore {
                 {
                     final Result<DecodedPrefix> maybeDecoded = DecodedPrefix.decodePrefix(nm);
                     if (maybeDecoded instanceof Result.Err<DecodedPrefix> err) return err.into();
-                    p = maybeDecoded.expectOk();
+                    else if (maybeDecoded instanceof Result.Ok<DecodedPrefix> ok) p = ok.value();
+                    else throw Expect.exhaustiveMatchOnSealedType(Result.class);
                 }
 
                 return parseLong(p.remainder, p.radix)
@@ -240,28 +245,41 @@ public class GenerateCore {
             }
         });
 
-        // Replace throw statements: throw <expr>; -> return <ResultType>.err(<transformedExpr>);
+        // Replace throw statements: throw <expr>; -> return <ResultType>.err(<transformedArgs>);
         method.findAll(ThrowStmt.class).forEach(throwStmt -> {
             Expression expr = throwStmt.getExpression();
-            Expression errArg = expr;
-            if (expr instanceof ObjectCreationExpr creation) {
-                if (creation.getType().getNameAsString().equals("NumberFormatException")) {
-                    errArg = new MethodCallExpr(
-                            new NameExpr("AnyError"),
-                            "from",
-                            creation.getArguments()
-                    );
+            NodeList<Expression> errArgs = NodeList.nodeList(expr);
+            if (expr instanceof ObjectCreationExpr creation
+                    && creation.getType().getNameAsString().equals("NumberFormatException")) {
+                NodeList<Expression> ctorArgs = creation.getArguments();
+                if (ctorArgs.size() == 1
+                        && ctorArgs.get(0) instanceof MethodCallExpr formatCall
+                        && formatCall.getNameAsString().equals("format")
+                        && formatCall.getScope().isPresent()
+                        && formatCall.getScope().get().toString().equals("String")
+                        && !formatCall.getArguments().isEmpty()
+                        && collapseStringConcat(formatCall.getArgument(0)) instanceof StringLiteralExpr collapsedFmt) {
+                    errArgs = new NodeList<>();
+                    errArgs.add(collapsedFmt);
+                    for (int i = 1; i < formatCall.getArguments().size(); i++) {
+                        errArgs.add(collapseStringConcat(formatCall.getArgument(i)));
+                    }
+                } else if (!ctorArgs.isEmpty()) {
+                    errArgs = new NodeList<>();
+                    for (Expression arg : ctorArgs) {
+                        errArgs.add(collapseStringConcat(arg));
+                    }
                 }
             }
             ReturnStmt returnStmt = new ReturnStmt(
-                    new MethodCallExpr(new NameExpr(resultScope), "err", com.github.javaparser.ast.NodeList.nodeList(errArg))
+                    new MethodCallExpr(new NameExpr(resultScope), "err", errArgs)
             );
             throwStmt.replace(returnStmt);
         });
 
         // Replace return statements: return <expr>; -> return <ResultType>.ok(<expr>);
         // Note: do not wrap if already returning ResultType (e.g. from the throw rewrites or delegation)
-        transformResultAssignments(method, resultType);
+        transformResultAssignments(method, resultType, resultScope);
         transformRequireNonNull(method, resultType);
         method.findAll(ReturnStmt.class).forEach(returnStmt -> {
             if (returnStmt.getExpression().isPresent()) {
@@ -301,6 +319,20 @@ public class GenerateCore {
         return method;
     }
 
+    private static Expression collapseStringConcat(Expression expr) {
+        if (expr instanceof BinaryExpr bin && bin.getOperator() == BinaryExpr.Operator.PLUS) {
+            Expression left = collapseStringConcat(bin.getLeft());
+            Expression right = collapseStringConcat(bin.getRight());
+            if (left instanceof StringLiteralExpr l && right instanceof StringLiteralExpr r) {
+                return new StringLiteralExpr(l.getValue() + r.getValue());
+            }
+            if (left != bin.getLeft() || right != bin.getRight()) {
+                return new BinaryExpr(left, right, BinaryExpr.Operator.PLUS);
+            }
+        }
+        return expr;
+    }
+
     /**
      * Transform variable declarations that initialize from a delegating parse method
      * (which now returns a Result type) into an escape-hatch pattern:
@@ -310,11 +342,14 @@ public class GenerateCore {
      *     LongResult maybeFirst = parseLong(s, 0, len - 1, radix);
      *     if (maybeFirst instanceof LongResult.Err asErr)
      *         return asErr;
-     *     first = maybeFirst.expectOk();
+     *     else if (maybeFirst instanceof LongResult.Ok asOk)
+     *         first = asOk.value();
+     *     else
+     *         throw Expect.exhaustiveMatchOnSealedType(LongResult.class);
      *   }
      * </pre>
      */
-    private static void transformResultAssignments(MethodDeclaration method, String resultType) {
+    private static void transformResultAssignments(MethodDeclaration method, String resultType, String resultScope) {
         List<VariableDeclarator> toTransform = new ArrayList<>();
         method.findAll(VariableDeclarator.class).forEach(varDecl -> {
             if (varDecl.getInitializer().isPresent()) {
@@ -340,32 +375,41 @@ public class GenerateCore {
 
             // LongResult maybeFirst = parseLong(...);
             VariableDeclarator resultVarDecl = new VariableDeclarator(
-                    new com.github.javaparser.ast.type.ClassOrInterfaceType(null, resultType),
-                    new com.github.javaparser.ast.expr.SimpleName(resultVarName), init);
+                    new ClassOrInterfaceType(null, resultType),
+                    new SimpleName(resultVarName), init);
             VariableDeclarationExpr resultDecl = new VariableDeclarationExpr(resultVarDecl);
 
-            // if (maybeFirst instanceof *Result.Err asErr) return asErr;
-            com.github.javaparser.ast.type.ClassOrInterfaceType errType =
-                    new com.github.javaparser.ast.type.ClassOrInterfaceType(
-                            new com.github.javaparser.ast.type.ClassOrInterfaceType(resultType), "Err");
-            TypePatternExpr typePattern = new TypePatternExpr(
-                    com.github.javaparser.ast.NodeList.nodeList(), errType,
-                    new com.github.javaparser.ast.expr.SimpleName("asErr"));
-            InstanceOfExpr instanceofExpr = new InstanceOfExpr(
-                    new NameExpr(resultVarName), errType, typePattern);
-            ReturnStmt returnErr = new ReturnStmt(new NameExpr("asErr"));
-            IfStmt ifErr = new IfStmt(instanceofExpr, returnErr, null);
+            // else throw Expect.exhaustiveMatchOnSealedType(LongResult.class);
+            ThrowStmt throwExhaustive = new ThrowStmt(new MethodCallExpr(
+                    new NameExpr("Expect"),
+                    "exhaustiveMatchOnSealedType",
+                    NodeList.nodeList(new ClassExpr(new ClassOrInterfaceType(null, resultScope)))));
 
-            // first = maybeFirst.expectOk();
-            MethodCallExpr expectOkCall = new MethodCallExpr(new NameExpr(resultVarName), "expectOk");
+            // else if (maybeFirst instanceof *Result.Ok asOk) first = asOk.value();
+            ClassOrInterfaceType okType = new ClassOrInterfaceType(
+                    new ClassOrInterfaceType(null, resultType), "Ok");
+            TypePatternExpr okPattern = new TypePatternExpr(
+                    NodeList.nodeList(), okType, new SimpleName("asOk"));
+            InstanceOfExpr okInstanceofExpr = new InstanceOfExpr(
+                    new NameExpr(resultVarName), okType, okPattern);
+            MethodCallExpr valueCall = new MethodCallExpr(new NameExpr("asOk"), "value");
             AssignExpr assign = new AssignExpr(
-                    new NameExpr(varName), expectOkCall, AssignExpr.Operator.ASSIGN);
-            ExpressionStmt assignStmt = new ExpressionStmt(assign);
+                    new NameExpr(varName), valueCall, AssignExpr.Operator.ASSIGN);
+            IfStmt ifOk = new IfStmt(okInstanceofExpr, new ExpressionStmt(assign), throwExhaustive);
+
+            // if (maybeFirst instanceof *Result.Err asErr) return asErr;
+            ClassOrInterfaceType errType = new ClassOrInterfaceType(
+                    new ClassOrInterfaceType(null, resultType), "Err");
+            TypePatternExpr errPattern = new TypePatternExpr(
+                    NodeList.nodeList(), errType, new SimpleName("asErr"));
+            InstanceOfExpr errInstanceofExpr = new InstanceOfExpr(
+                    new NameExpr(resultVarName), errType, errPattern);
+            ReturnStmt returnErr = new ReturnStmt(new NameExpr("asErr"));
+            IfStmt ifErr = new IfStmt(errInstanceofExpr, returnErr, ifOk);
 
             BlockStmt block = new BlockStmt();
             block.addStatement(resultDecl);
             block.addStatement(ifErr);
-            block.addStatement(assignStmt);
 
             // Insert the block after the VariableDeclarationExpr in its parent block
             Optional<Node> parentOpt = varDecl.getParentNode();

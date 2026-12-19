@@ -101,9 +101,6 @@ public interface AnyError {
 				.orElseGet(VoidResult::ok);
 	}
 
-	static <O> @NonNull Result<O> fail(@NonNull final String errorMessage) {
-		return err(new StringError(errorMessage));
-	}
 	static <O> @NonNull Result<O> fail(@NonNull @PrintFormat final String errorMessage, final Object... args) {
 		return err(new StringError(errorMessage, args));
 	}
@@ -211,7 +208,7 @@ public interface AnyError {
 
 	record StringError(@NonNull String message) implements AnyError {
 		public StringError(@NonNull @PrintFormat final String errorMessage, final Object... args) {
-			this(errorMessage.formatted(args));
+			this(args == null || args.length == 0 ? errorMessage : errorMessage.formatted(args));
 		}
 		@Override public @NonNull String toString() { return message; }
 	}
