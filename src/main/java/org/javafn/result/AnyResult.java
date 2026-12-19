@@ -36,7 +36,14 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      *     .filter(res -> res.isOkOrPeek(err -> System.err.println(err.message()))
      *     .map(Result::expectOk)...
      * }</pre>
+     * Deprecated, use
+     * <pre>{@code
+     * somestreamofResults
+     *     .mapMulti(Oks.extractOr(err -> System.err.println(err.message())))
+     *     ...
+     * }</pre>
      */
+    @Deprecated(forRemoval = true)
     boolean isOkOrPeek(Consumer<AnyError> fn);
 
     /**

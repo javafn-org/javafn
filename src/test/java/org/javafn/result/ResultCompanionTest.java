@@ -2,10 +2,13 @@ package org.javafn.result;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ResultCompanionTest {
@@ -128,5 +131,78 @@ class ResultCompanionTest {
         Consumer<Result<String>> ifErr = Result.Errs.ifErr(e -> count.incrementAndGet());
         ifErr.accept(res);
         assertEquals(1, count.get());
+    }
+
+    @Test
+    @DisplayName("Oks.extract and extractOr unwrap Ok values in mapMulti")
+    void testOksExtract() {
+        final List<Result<String>> results = List.of(
+                Result.ok("a"), Result.err("e1"), Result.ok("b"), Result.err("e2"));
+
+        assertEquals(List.of("a", "b"), results.stream().mapMulti(Result.Oks.extract()).toList());
+
+        final List<String> seenErrs = new ArrayList<>();
+        final List<String> extracted = results.stream()
+                .mapMulti(Result.Oks.extractOr(err -> seenErrs.add(err.message())))
+                .toList();
+        assertEquals(List.of("a", "b"), extracted);
+        assertEquals(List.of("e1", "e2"), seenErrs);
+    }
+
+    @Test
+    @DisplayName("Oks.extract and extractOr work on wildcard Result streams")
+    void testOksExtractWildcard() {
+        final Stream<Result<? extends CharSequence>> s1 = Stream.of(
+                Result.ok("hello"), Result.err("bad"), Result.ok(new StringBuilder("world")));
+        final List<CharSequence> oks1 = s1.mapMulti(Result.Oks.extract()).toList();
+        assertEquals(List.of("hello", "world"), oks1.stream().map(CharSequence::toString).toList());
+
+        final List<String> seenErrs = new ArrayList<>();
+        final Stream<Result<? extends CharSequence>> s2 = Stream.of(
+                Result.ok("hello"), Result.err("bad"));
+        final List<CharSequence> oks2 = s2
+                .mapMulti(Result.Oks.extractOr(err -> seenErrs.add(err.message())))
+                .toList();
+        assertEquals(List.of("hello"), oks2.stream().map(CharSequence::toString).toList());
+        assertEquals(List.of("bad"), seenErrs);
+    }
+
+    @Test
+    @DisplayName("Errs.extract and extractOr unwrap Err values in mapMulti")
+    void testErrsExtract() {
+        final List<Result<String>> results = List.of(
+                Result.ok("a"), Result.err("e1"), Result.ok("b"), Result.err("e2"));
+
+        final List<String> errsOnly = results.stream()
+                .mapMulti(Result.Errs.extract())
+                .map(AnyError::message)
+                .toList();
+        assertEquals(List.of("e1", "e2"), errsOnly);
+
+        final List<String> seenOks = new ArrayList<>();
+        final List<String> errsWithSideEffect = results.stream()
+                .mapMulti(Result.Errs.extractOr(seenOks::add))
+                .map(AnyError::message)
+                .toList();
+        assertEquals(List.of("e1", "e2"), errsWithSideEffect);
+        assertEquals(List.of("a", "b"), seenOks);
+    }
+
+    @Test
+    @DisplayName("Errs.extract and extractOr work on wildcard Result streams")
+    void testErrsExtractWildcard() {
+        final Stream<Result<? extends CharSequence>> s1 = Stream.of(
+                Result.ok("hello"), Result.err("bad"));
+        assertEquals(List.of("bad"), s1.mapMulti(Result.Errs.extract()).map(AnyError::message).toList());
+
+        final List<Integer> okLengths = new ArrayList<>();
+        final Stream<Result<? extends CharSequence>> s2 = Stream.of(
+                Result.ok("hello"), Result.err("bad"));
+        final List<String> errs = s2
+                .mapMulti(Result.Errs.extractOr(cs -> okLengths.add(cs.length())))
+                .map(AnyError::message)
+                .toList();
+        assertEquals(List.of("bad"), errs);
+        assertEquals(List.of(5), okLengths);
     }
 }

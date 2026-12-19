@@ -8,6 +8,7 @@ import org.javafn.utils.Expect;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import java.util.function.Function;
@@ -336,6 +337,7 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
+        @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
         @Override public @NonNull AnyError expectErr() { return value; }
 
@@ -440,6 +442,7 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         @Override public @NonNull DoubleResult mapToDouble(@NonNull final ToDoubleFunction<OK> fn) { return DoubleResult.ok(fn.applyAsDouble(value)); }
 
         @Override public boolean filter(@NonNull final Predicate<OK> fn) { return fn.test(value); }
+        @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { return true; }
         @Override public boolean isOkAnd(@NonNull final Predicate<OK> fn) { return fn.test(value); }
 
@@ -519,6 +522,14 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
             return res -> res.isErrAnd(fn);
         }
 
+        public static @NonNull BiConsumer<Result<?>, Consumer<AnyError>> extract() {
+            return Result::ifErr;
+        }
+        public static <OK> @NonNull BiConsumer<Result<? extends OK>, Consumer<AnyError>> extractOr(
+                @NonNull final Consumer<OK> onOk) {
+            return (res, fnKeep) -> res.consume(fnKeep, onOk::accept);
+        }
+
         public static <OK> @NonNull Function<Result<OK>, Result<OK>> recoverIf(
                 @NonNull final Predicate<AnyError> testFn, @NonNull final Function<AnyError, OK> mapFn) {
             return res -> res.recoverIf(testFn, mapFn);
@@ -566,11 +577,20 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         public static <OK> @NonNull Predicate<Result<OK>> filter(@NonNull final Predicate<OK> fn) {
             return res -> res.filter(fn);
         }
+        @Deprecated(forRemoval = true)
         public static <OK> @NonNull Predicate<Result<OK>> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
             return res -> res.isOkOrPeek(fn);
         }
         public static <OK> @NonNull Predicate<Result<OK>> isOkAnd(@NonNull final Predicate<OK> fn) {
             return res -> res.isOkAnd(fn);
+        }
+
+        public static <OK> @NonNull BiConsumer<Result<? extends OK>, Consumer<OK>> extract() {
+            return (res, fnKeep) -> res.ifOk(fnKeep::accept);
+        }
+        public static <OK> @NonNull BiConsumer<Result<? extends OK>, Consumer<OK>> extractOr(
+                @NonNull final Consumer<AnyError> onErr) {
+            return (res, fnKeep) -> res.consume(onErr, fnKeep::accept);
         }
 
         public static <OK> @NonNull Function<Result<OK>, Result<OK>> failIf(

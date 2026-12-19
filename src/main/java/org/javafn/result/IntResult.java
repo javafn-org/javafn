@@ -8,6 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
@@ -260,6 +261,7 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
         public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
+        @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
         @Override public @NotNull AnyError expectErr() { return value; }
 
@@ -364,6 +366,7 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
         @Override public Result<Integer> boxed() { return Result.ok(value); }
 
         @Override public boolean filter(final IntPredicate fn) { return fn.test(value); }
+        @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { return true; }
         @Override public boolean isOkAnd(IntPredicate fn) { return fn.test(value); }
 
@@ -409,6 +412,13 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
             return res -> res.isErrAnd(fn);
         }
 
+        public static @NonNull BiConsumer<IntResult, Consumer<AnyError>> extract() {
+            return IntResult::ifErr;
+        }
+        public static @NonNull BiConsumer<IntResult, Consumer<AnyError>> extractOr(@NonNull final IntConsumer onOk) {
+            return (res, fnKeep) -> res.consume(fnKeep, onOk);
+        }
+
         public static  Function<IntResult, IntResult> recoverIf(
                 final Predicate<AnyError> testFn, final ToIntFunction<AnyError> mapFn) {
             return res -> res.recoverIf(testFn, mapFn);
@@ -436,11 +446,19 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
         public static  Predicate<IntResult> filter(final IntPredicate fn) {
             return res -> res.filter(fn);
         }
+        @Deprecated(forRemoval = true)
         public static @NonNull Predicate<IntResult> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
             return res -> res.isOkOrPeek(fn);
         }
         public static  Predicate<IntResult> isOkAnd(final IntPredicate fn) {
             return res -> res.isOkAnd(fn);
+        }
+
+        public static @NonNull BiConsumer<IntResult, IntConsumer> extract() {
+            return IntResult::ifOk;
+        }
+        public static @NonNull BiConsumer<IntResult, IntConsumer> extractOr(@NonNull final Consumer<AnyError> onErr) {
+            return (res, fnKeep) -> res.consume(onErr, fnKeep);
         }
 
         public static  Function<IntResult, IntResult> failIf(

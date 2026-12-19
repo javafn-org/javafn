@@ -3,6 +3,7 @@ package org.javafn.result;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class VoidResultTest {
@@ -73,5 +74,26 @@ class VoidResultTest {
         assertTrue(result.isErr());
         assertInstanceOf(AnyError.ErrorWithContext.class, result.expectErr());
         assertEquals("added context: fail", result.expectErr().message());
+    }
+
+    @Test
+    @DisplayName("VoidResult.Errs.extract and extractOr unwrap Err values in mapMulti")
+    void testErrsExtract() {
+        final List<VoidResult> results = List.of(
+                VoidResult.ok(), VoidResult.err("e1"), VoidResult.ok(), VoidResult.err("e2"));
+
+        final List<String> errsOnly = results.stream()
+                .mapMulti(VoidResult.Errs.extract())
+                .map(AnyError::message)
+                .toList();
+        assertEquals(List.of("e1", "e2"), errsOnly);
+
+        final AtomicInteger okCount = new AtomicInteger();
+        final List<String> errsWithSideEffect = results.stream()
+                .mapMulti(VoidResult.Errs.extractOr(okCount::incrementAndGet))
+                .map(AnyError::message)
+                .toList();
+        assertEquals(List.of("e1", "e2"), errsWithSideEffect);
+        assertEquals(2, okCount.get());
     }
 }

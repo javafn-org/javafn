@@ -2,6 +2,8 @@ package org.javafn.result;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -128,5 +130,42 @@ class IntResultCompanionTest {
         Consumer<IntResult> ifErr = IntResult.Errs.ifErr(e -> count.incrementAndGet());
         ifErr.accept(res);
         assertEquals(1, count.get());
+    }
+
+    @Test
+    @DisplayName("IntResult.Oks.extract and extractOr unwrap Ok values in mapMultiToInt")
+    void testOksExtract() {
+        final List<IntResult> results = List.of(
+                IntResult.ok(1), IntResult.err("e1"), IntResult.ok(2), IntResult.err("e2"));
+
+        assertArrayEquals(new int[]{1, 2}, results.stream().mapMultiToInt(IntResult.Oks.extract()).toArray());
+
+        final List<String> seenErrs = new ArrayList<>();
+        final int[] extracted = results.stream()
+                .mapMultiToInt(IntResult.Oks.extractOr(err -> seenErrs.add(err.message())))
+                .toArray();
+        assertArrayEquals(new int[]{1, 2}, extracted);
+        assertEquals(List.of("e1", "e2"), seenErrs);
+    }
+
+    @Test
+    @DisplayName("IntResult.Errs.extract and extractOr unwrap Err values in mapMulti")
+    void testErrsExtract() {
+        final List<IntResult> results = List.of(
+                IntResult.ok(1), IntResult.err("e1"), IntResult.ok(2), IntResult.err("e2"));
+
+        final List<String> errsOnly = results.stream()
+                .mapMulti(IntResult.Errs.extract())
+                .map(AnyError::message)
+                .toList();
+        assertEquals(List.of("e1", "e2"), errsOnly);
+
+        final List<Integer> seenOks = new ArrayList<>();
+        final List<String> errsWithSideEffect = results.stream()
+                .mapMulti(IntResult.Errs.extractOr(seenOks::add))
+                .map(AnyError::message)
+                .toList();
+        assertEquals(List.of("e1", "e2"), errsWithSideEffect);
+        assertEquals(List.of(1, 2), seenOks);
     }
 }

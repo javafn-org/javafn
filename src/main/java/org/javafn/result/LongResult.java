@@ -8,6 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.LongConsumer;
@@ -252,6 +253,7 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
         public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
+        @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
         @Override public @NotNull AnyError expectErr() { return value; }
 
@@ -355,6 +357,7 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
         @Override public Result<Long> boxed() { return Result.ok(value); }
 
         @Override public boolean filter(final LongPredicate fn) { return fn.test(value); }
+        @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { return true; }
         @Override public boolean isOkAnd(LongPredicate fn) { return fn.test(value); }
 
@@ -400,6 +403,13 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
             return res -> res.isErrAnd(fn);
         }
 
+        public static @NonNull BiConsumer<LongResult, Consumer<AnyError>> extract() {
+            return LongResult::ifErr;
+        }
+        public static @NonNull BiConsumer<LongResult, Consumer<AnyError>> extractOr(@NonNull final LongConsumer onOk) {
+            return (res, fnKeep) -> res.consume(fnKeep, onOk);
+        }
+
         public static  Function<LongResult, LongResult> recoverIf(
                 final Predicate<AnyError> testFn, final ToLongFunction<AnyError> mapFn) {
             return res -> res.recoverIf(testFn, mapFn);
@@ -427,11 +437,19 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
         public static  Predicate<LongResult> filter(final LongPredicate fn) {
             return res -> res.filter(fn);
         }
+        @Deprecated(forRemoval = true)
         public static @NonNull Predicate<LongResult> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
             return res -> res.isOkOrPeek(fn);
         }
         public static  Predicate<LongResult> isOkAnd(final LongPredicate fn) {
             return res -> res.isOkAnd(fn);
+        }
+
+        public static @NonNull BiConsumer<LongResult, LongConsumer> extract() {
+            return LongResult::ifOk;
+        }
+        public static @NonNull BiConsumer<LongResult, LongConsumer> extractOr(@NonNull final Consumer<AnyError> onErr) {
+            return (res, fnKeep) -> res.consume(onErr, fnKeep);
         }
 
         public static  Function<LongResult, LongResult> failIf(
@@ -465,7 +483,7 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
         public static Function<LongResult, IntResult> mapToInt(LongToIntFunction fn) {
             return res -> res.mapToInt(fn);
         }
-        public static Function<LongResult, DoubleResult> mapToLong(LongToDoubleFunction fn) {
+        public static Function<LongResult, DoubleResult> mapToDouble(LongToDoubleFunction fn) {
             return res -> res.mapToDouble(fn);
         }
 

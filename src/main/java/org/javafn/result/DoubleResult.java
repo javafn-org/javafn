@@ -8,6 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
@@ -257,6 +258,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
         public @NonNull Err intoDouble() { return this; }
         public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
+        @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
         @Override public @NotNull AnyError expectErr() { return value; }
 
@@ -360,6 +362,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
         @Override public Result<Double> boxed() { return Result.ok(value); }
 
         @Override public boolean filter(final DoublePredicate fn) { return fn.test(value); }
+        @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { return true; }
         @Override public boolean isOkAnd(DoublePredicate fn) { return fn.test(value); }
 
@@ -405,6 +408,13 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
             return res -> res.isErrAnd(fn);
         }
 
+        public static @NonNull BiConsumer<DoubleResult, Consumer<AnyError>> extract() {
+            return DoubleResult::ifErr;
+        }
+        public static @NonNull BiConsumer<DoubleResult, Consumer<AnyError>> extractOr(@NonNull final DoubleConsumer onOk) {
+            return (res, fnKeep) -> res.consume(fnKeep, onOk);
+        }
+
         public static  Function<DoubleResult, DoubleResult> recoverIf(
                 final Predicate<AnyError> testFn, final ToDoubleFunction<AnyError> mapFn) {
             return res -> res.recoverIf(testFn, mapFn);
@@ -432,11 +442,19 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
         public static  Predicate<DoubleResult> filter(final DoublePredicate fn) {
             return res -> res.filter(fn);
         }
+        @Deprecated(forRemoval = true)
         public static @NonNull Predicate<DoubleResult> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
             return res -> res.isOkOrPeek(fn);
         }
         public static  Predicate<DoubleResult> isOkAnd(final DoublePredicate fn) {
             return res -> res.isOkAnd(fn);
+        }
+
+        public static @NonNull BiConsumer<DoubleResult, DoubleConsumer> extract() {
+            return DoubleResult::ifOk;
+        }
+        public static @NonNull BiConsumer<DoubleResult, DoubleConsumer> extractOr(@NonNull final Consumer<AnyError> onErr) {
+            return (res, fnKeep) -> res.consume(onErr, fnKeep);
         }
 
         public static  Function<DoubleResult, DoubleResult> failIf(

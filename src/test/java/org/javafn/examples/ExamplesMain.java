@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Random;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -623,5 +624,26 @@ public class ExamplesMain {
                                 + errs.message()),
                         oks -> new HttpResponse().code(200).entity(oks));
         // snips-end: result_batch_http_response
+    }
+
+    private static List<Result<UUID>> randomResults() {
+        return IntStream.range(0, 100)
+                .<Result<UUID>>mapToObj(i -> RAND.nextBoolean()
+                        ? Result.err("Simulating failure")
+                        : Result.ok(UUID.randomUUID()))
+                .toList();
+    }
+
+    public static void usingMapMulti() {
+        final List<UUID> validIds = randomResults()
+                .stream()
+                .<UUID>mapMulti((r, fnKeep) ->
+                        r.consume(err -> System.err.println("Error: " + err.message()), fnKeep))
+                .toList();
+
+        final List<UUID> validIdsAlso = randomResults()
+                .stream()
+                .mapMulti(Oks.extractOr(err -> System.err.println("Error: " + err.message())))
+                .toList();
     }
 }
