@@ -93,8 +93,9 @@ public interface AnyError {
 	}
 	static @NonNull VoidResult fold(@NonNull final Collection<AnyResult<?, ?>> results) {
 		return results.stream()
-				.filter(AnyResult::isErr)
-				.map(AnyResult::expectErr)
+				.<AnyError>mapMulti((r, toKeep) -> {
+					if (r instanceof AnyErrVariant e) toKeep.accept(e.value());
+				})
 				.reduce(AnyError::join)
 				.<VoidResult>map(VoidResult::err)
 				.orElseGet(VoidResult::ok);

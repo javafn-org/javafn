@@ -14,6 +14,11 @@ import edu.umd.cs.findbugs.annotations.NonNull;
  * }</pre>
  */
 public interface AnyErrVariant {
+
+    /**
+     * Get the wrapped AnyError value.
+     */
+    @NonNull AnyError value();
     /**
      * Pass through to the underlying {@link AnyError#message()} function.
      */
