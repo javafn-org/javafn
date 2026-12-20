@@ -5,12 +5,15 @@ import org.javafn.examples.DomainTypes.Foo;
 import org.javafn.examples.DomainTypes.HttpResponse;
 import org.javafn.result.AnyError;
 import org.javafn.either.Either;
+import org.javafn.result.DoubleResult;
 import org.javafn.result.IntResult;
 import org.javafn.result.IntResultBatch;
 import org.javafn.result.LongResult;
+import org.javafn.result.LongResultBatch;
 import org.javafn.result.Result;
 import org.javafn.result.Result.Oks;
 import org.javafn.result.ResultBatch;
+import org.javafn.result.ResultFold;
 import org.javafn.result.Results;
 import org.javafn.result.Try;
 import org.javafn.result.VoidResult;
@@ -19,12 +22,16 @@ import org.javafn.utils.Expect;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -73,19 +80,18 @@ public class ExamplesMain {
         // snips-start: result_creation
         final Result<Foo> ok = Result.ok(new Foo());
         final Result<Foo> err = Result.err("something went wrong");
+        final Result<Foo> errFmt = Result.err("code %d, '%s' not found", 404, "report.txt");
         final Result<Foo> errEx = Result.err(new IllegalStateException("boom"));
         final Result<Foo> errEnum = Result.err(DomainError.INVALID_INPUT);
 
-        // AnyError factories
-        final AnyError a = AnyError.from("simple message");
-        final AnyError b = AnyError.from("code %d not found", 404);
-        final AnyError c = AnyError.from(new NumberFormatException("not a number"));
-        final AnyError joined = a.join(b);        // ErrorList, messages joined with "\n"
-        final AnyError alsoJoined = AnyError.joined(a, b, c);
+        // From a potentially null value (Result.Ok does not allow null)
+        final Foo maybeNull = null;
+        final Result<Foo> fromNullable = Result.ofNullable(maybeNull, "missing foo for id %d", 42);
 
-        // AnyError.fail is shorthand for Result.err(AnyError.from(...))
-        final Result<Foo> failed = AnyError.fail("validation failed");
-        final Result<Foo> other = AnyError.from("another error").fail();
+        // Type-inference helper when Java infers Result.Ok<T> instead of Result<T>
+        final Result<Foo> fromOptional = Optional.of(new Foo())
+                .map(Result::okRes) // Result<Foo>, not Result.Ok<Foo>
+                .orElseGet(() -> Result.err("not present"));
         // snips-end: result_creation
 
     }
@@ -103,25 +109,6 @@ public class ExamplesMain {
         // snips-end: variant_inspect
     }
 
-    public static void improperExpectVariant() {
-        try {
-            // snips-start: improper_expect_ok
-            final Result<Foo> isErr = Result.err("DON'T DO THIS");
-            final Foo foo = isErr.expectOk();
-            // snips-end: improper_expect_ok
-        } catch (final IllegalStateException x) {
-            // expected; for demo purposes
-        }
-        try {
-            // snips-start: improper_expect_err
-            final Result<Foo> isOk = Result.ok(new Foo("DON'T DO THIS"));
-            final AnyError foo = isOk.expectErr();
-            // snips-end: improper_expect_err
-        } catch (final IllegalStateException x) {
-            // expected; for demo purposes
-        }
-    }
-
     public static void optionalFromResult() {
         // snips-start: optional_view
         final Result<Foo> resFoo = doWork();
@@ -135,19 +122,23 @@ public class ExamplesMain {
 
     public static void mappingResults() {
         // snips-start: mapping_results
-        final Result<Foo> resFoo1 = doWork();
-        final Result<Foo> resFoo2 = resFoo1.map(Foo::updateState);
-        final Result<Bar> resBar = resFoo2.flatMap(foo -> doWork(foo));
-        resBar.ifErr(theErr -> System.err.println(theErr.message()));
+        final Result<Bar> resBar = doWork()
+                .map(Foo::updateState)
+                .flatMap(foo -> doWork(foo))
+                .withContext("while processing request");
+
+        // Map errors directly, or transform both variants in one call
+        final Result<String> summary = resBar
+                .mapErr(err -> err.withContext("summary"))
+                .map(err -> err, Bar::toString);
+
+        // Recover with a fallback operation that can itself fail
         final Result<Bar> maybeRecovered = resBar.flatRecover(err -> {
             if (err instanceof AnyError.EnumError<?> domainErr &&
                     domainErr.error().equals(DomainError.FOO_NOT_FOUND)) {
-                // try to recover
                 return doWork(new Foo("Try again with good Foo"));
-            } else {
-                // Leave it as an err
-                return Result.err(err);
             }
+            return Result.err(err);
         });
         // snips-end: mapping_results
     }
@@ -156,37 +147,20 @@ public class ExamplesMain {
     public static Result<Bar> demoEscapeHatch() {
         final Foo foo; {
             final Result<Foo> maybeFoo = doWork();
-            if (maybeFoo instanceof Result.Err<Foo> asErr) return asErr.into();
-            foo = maybeFoo.expectOk();
+            if (maybeFoo instanceof Result.Err<Foo> asErr) {
+                return asErr.into();
+            } else if (maybeFoo instanceof Result.Ok<Foo> asOk) {
+                foo = asOk.value();
+            } else {
+                throw Expect.exhaustiveMatchOnSealedType(Result.class);
+            }
         }
         // Use foo here.  maybeFoo is not in scope.
         foo.doFooThings();
         foo.updateState();
-        final Result<Bar> bar = doWork(foo);
-        return bar;
+        return doWork(foo);
     }
     // snips-end: escape_hatch
-
-    // snips-start: pattern_match
-    public LongResult patternMatch() {
-        final int intermediate; {
-            final IntResult res = getCount();
-            if (res instanceof IntResult.Err asErr) {
-                return asErr.intoLong();
-            } else if (res instanceof IntResult.Ok asOk) {
-                intermediate = asOk.value();
-            } else {
-                throw new IllegalStateException("""
-                        Impossible to reach here,
-                        but Java 17 does not recognize it.
-                        This else block is no longer needed in Java 21.
-                        """);
-            }
-        }
-
-        return LongResult.ok(intermediate + 1);
-    }
-    // snips-end: pattern_match
 
     // snips-start: switch_expression
     public LongResult switchExpression() {
@@ -197,9 +171,8 @@ public class ExamplesMain {
             default -> throw Expect
                     .exhaustiveMatchOnSealedType(IntResult.class);
         }
-        // For Java 21+, this will be the preferred escape hatch syntax.
-        // default case necessary until Java21+
-        // NOTICE: no unsafe "expect" patterns!
+        // For Java 21+, this is the preferred escape hatch syntax
+        // (and the default branch is no longer needed).
 
         return LongResult.ok(intermediate + 1);
     }
@@ -225,9 +198,10 @@ public class ExamplesMain {
         // snips-start: side_effects_ifok_iferr
         final Result<Foo> res = Result.ok(new Foo());
 
-        res.ifOk(v -> System.out.println("Ok: " + v))
-           .ifErr(e -> System.err.println("Err: " + e.message()))
-           .map(Foo::updateState);
+        final Result<Foo> updated = res
+                .ifOk(v -> System.out.println("Ok: " + v))
+                .ifErr(e -> System.err.println("Err: " + e.message()))
+                .map(Foo::updateState);
         // snips-end: side_effects_ifok_iferr
     }
 
@@ -294,51 +268,55 @@ public class ExamplesMain {
         final List<Foo> validFoos = Stream.of(result1, result2)
                 .map(Result.Errs.map(e ->
                         e.withContext("During example")))
-                .peek(Result.Errs.ifErr(e -> {
+                .map(Oks.map(Foo::updateState))
+                .map(Oks.failIf(
+                        not(Foo::isStateValid),
+                        foo -> AnyError.from("invalid state")))
+                .mapMulti(Oks.extractOr(e -> {
                     if (e.message().contains("fatal")) {
                         System.err.println(e);
                     } else {
                         System.out.println(e);
                     }
                 }))
-                .map(Oks.map(Foo::updateState))
-                .filter(Oks.isOkAnd(Foo::isStateValid))
-                .map(Result::expectOk)
                 .toList();
         // snips-end: result_errs_oks
     }
 
-    public static void flatRecoverTodo() {
-        // snips-start: flat_recover_todo
-        // TODO — flatRecover vs recoverIf: the idiomatic distinction between
-        // the two isn't fully settled yet. Write a comparison example (recover
-        // a known error vs. transform an error into a new ok value).
-        // snips-end: flat_recover_todo
+    public static void flatRecover() {
+        final Object[] defaultValues = new Object[0];
+        // snips-start: flat_recover
+        doWork().recoverIf(err -> err.message().contains("missing"),
+                        err -> new Foo(defaultValues));
+        doWork().flatRecover(err -> err.message().contains("missing")
+                ? Result.ok(new Foo(defaultValues))
+                : Result.err(err));
+        // snips-end: flat_recover
     }
 
     public static void tryUsage() {
         final DomainResource resource = new DomainResource();
+        final Path configPath = Path.of("/etc/app/config.json");
         // snips-start: try_usage
-        final Result<Integer> parsed = Try.toGet(
-                () -> Integer.parseInt("42"));   // Ok(42)
-        final Result<Integer> bad = Try.toGet(
-                () -> Integer.parseInt("zzz"));  // Err
+        // Execute a throwing supplier -> Result<T>
+        final Result<String> contents = Try.toGet(() -> Files.readString(configPath));
         final Result<Bar> maybeBar = Try.toGet(resource::readFoo)
                 .map(Foo::safeBarGenerate);
 
-        // Primitive supplier
-        final IntResult parsedInt = Try.toGetInt(
-                () -> Integer.parseInt("42"));
-
-        // Runnable that might throw -> VoidResult
+        // Execute a throwing runnable -> VoidResult
         final VoidResult maybeFlushed = Try.to(resource::flush);
 
-        // In streams
-        final List<String> numbers = List.of("1", "2", "zzz", "4");
+        // Wrap a throwing function for use in streams or flatMap
+        final List<String> rawUris = List.of("https://javafn.org", "not a uri", "https://example.com");
+        final ResultBatch<URI> uris = rawUris.stream()
+                .map(Try.toMap(URI::create))
+                .collect(Result.batch());
 
-        final IntResultBatch results = numbers.stream()
-            .map(Try.toMapToInt(Integer::parseInt))
-            .collect(IntResult.batch());
+        // Primitive variants avoid boxing
+        final List<Path> files = List.of(configPath);
+        final LongResultBatch sizes = files.stream()
+                .map(Try.toMapToLong(Files::size))
+                .collect(LongResult.batch());
         // snips-end: try_usage
     }
 
@@ -431,20 +409,17 @@ public class ExamplesMain {
         // snips-start: int_result
         final IntResult r = IntResult.ok(7);
 
-        // primitive-aware mapping (no boxing)
+        // Primitive-aware mapping and cross-type conversion (no boxing)
         final IntResult doubled = r.map(i -> i * 2);
+        final LongResult widened = doubled.mapToLong(i -> i * 1_000L);
+        final Result<String> formatted = widened.mapToObj(l -> "ms=" + l);
 
-        // convert back to object Result
+        // Box back to Result<Integer> when needed
         final Result<Integer> boxed = r.boxed();
-        final Result<String> asObj = r.mapToObj(i -> "num=" + i);
 
-        // Err conversions preserve the error
+        // Err conversions preserve the error across specialized result types
         final IntResult.Err err = IntResult.err("bad");
         final LongResult longErr = err.intoLong();
-        if (!(longErr instanceof LongResult.Err asErr
-                && "bad".equals(asErr.value().message()))) {
-            throw new AssertionError();
-        }
         // snips-end: int_result
     }
 
@@ -485,21 +460,24 @@ public class ExamplesMain {
 
     public static void anyError() {
         // snips-start: any_error
-        // From a string
+        // From a string (plain or formatted)
         final AnyError a = AnyError.from("something went wrong");
         final AnyError b = AnyError.from("code %d, '%s' not found",
                 404, "client_requested_file");
 
-        // From an exception
+        // From an exception or enum
         final AnyError c = AnyError.from(new NumberFormatException("not a number"));
+        final AnyError d = AnyError.from(DomainError.INVALID_INPUT);
 
-        // Join several errors into one
-        final AnyError combined = a.join(b).join(c);
+        // Add context or join several errors into one
+        final AnyError contextual = b.withContext("while fetching report");
+        final AnyError combined = a.join(contextual).join(c);
         final String msg = combined.message();
 
-        // Turn any AnyError into an Err Result
+        // Turn any AnyError into an Err Result (also failInt/failLong/failDouble/failVoid)
         final Result<String> fail = a.fail();
 
+        // Inspect specific error implementations when needed
         if (c instanceof AnyError.ExceptionError<?> x) {
             x.error().printStackTrace();
         } else if (c instanceof AnyError.EnumError<?> e
@@ -508,26 +486,6 @@ public class ExamplesMain {
         } else {
             System.err.println(c.message());
         }
-        // Only possible with Java21+ or 17 with preview-enabled
-        switch (c) {
-            case AnyError.ExceptionError<?> x -> x.error().printStackTrace();
-            case AnyError.EnumError<?> e -> {
-                if (e.error() instanceof DomainError de) {
-                    de.doDomainSpecificLogging();
-                } else {
-                    System.err.println(e.message());
-                }
-            }
-            default -> System.err.println(c.message());
-        }
-        /* // Only possible with Java21+
-        switch (c) {
-            case AnyError.ExceptionError<?> x -> x.error().printStackTrace();
-            case AnyError.EnumError<?> e when e.error() instanceof DomainError de ->
-                    de.doDomainSpecificLogging();
-            default -> System.err.println(c.message());
-        }
-        */
         // snips-end: any_error
     }
 
@@ -558,23 +516,23 @@ public class ExamplesMain {
 
     public static void resultBatchFromParts() {
         // snips-start: result_batch_from_parts
-        // Validate multiple path parts, collecting every error before deciding success.
-        final String path = "/home/user/Documents/report.txt";
-        final List<String> parts = List.of(path.split(
+        // Validate multiple path segments, collecting every error before deciding success.
+        final String relativePath = "home/user/Documents/report.txt";
+        final List<String> parts = List.of(relativePath.split(
                 Pattern.quote(File.separator)));
 
         final Result<Path> validated = parts.stream()
             .map(Result::ok)
             .map(Oks.failIf(
                     String::isBlank,
-                    err -> AnyError.from("path part must not be blank")))
+                    part -> AnyError.from("path part must not be blank")))
             .map(Oks.failIf(
                 part -> part.contains(".."),
-                err -> AnyError.from("path part cannot contain '..'")))
+                part -> AnyError.from("path part cannot contain '..'")))
             // ...
             .collect(Result.batch())
             .reduce((errs, oks) -> errs.isEmpty()
-                ? Result.ok(Path.of(path))
+                ? Result.ok(Path.of(relativePath))
                 : AnyError.joined(errs).fail());
         // snips-end: result_batch_from_parts
     }
@@ -634,16 +592,75 @@ public class ExamplesMain {
                 .toList();
     }
 
-    public static void usingMapMulti() {
-        final List<UUID> validIds = randomResults()
-                .stream()
-                .<UUID>mapMulti((r, fnKeep) ->
-                        r.consume(err -> System.err.println("Error: " + err.message()), fnKeep))
+    public static void filterMapWithSideEffects() {
+        // snips-start: filter_map_with_side_effects
+        // Discard errors and keep only ok values
+        final List<UUID> okOnly = randomResults().stream()
+                .mapMulti(Oks.extract())
                 .toList();
 
-        final List<UUID> validIdsAlso = randomResults()
-                .stream()
+        // Keep ok values while handling each error as a side effect
+        final List<UUID> validIds = randomResults().stream()
                 .mapMulti(Oks.extractOr(err -> System.err.println("Error: " + err.message())))
                 .toList();
+
+        // Collect only the errors (discarding ok values)
+        final List<AnyError> errors = randomResults().stream()
+                .mapMulti(Result.Errs.extract())
+                .toList();
+        // snips-end: filter_map_with_side_effects
     }
+
+    // snips-start: result_fold_from_map
+    public record UserProfile(
+            UUID id,
+            String username,
+            int age,
+            double score,
+            Optional<LocalDate> renewalDate) {
+
+        private static Result<String> field(final Map<String, String> fields, final String key) {
+            final String val = fields.get(key);
+            return val == null || val.isBlank()
+                    ? Result.err("Missing required field '%s'", key)
+                    : Result.ok(val);
+        }
+
+        public static Result<UserProfile> fromFields(final Map<String, String> fields) {
+            final ResultFold fold = ResultFold.create();
+            final ResultFold.Slot<UUID> id = fold.add(
+                    field(fields, "id").flatMap(Try.toMap(UUID::fromString)));
+            final ResultFold.Slot<String> username = fold.add(
+                    field(fields, "username")
+                            .failIf(u -> u.length() < 3, u -> AnyError.from("username must be at least 3 chars")));
+            final ResultFold.IntSlot age = fold.add(
+                    field(fields, "age")
+                            .flatMapToInt(Results::parseInt)
+                            .failIf(a -> a < 0, a -> AnyError.from("age must be non-negative")));
+            final ResultFold.DoubleSlot score = fold.add(
+                    field(fields, "score").flatMapToDouble(Try.toMapToDouble(Double::parseDouble)));
+            final ResultFold.Slot<Optional<LocalDate>> renewalDate = fold.add(
+                    fields.containsKey("renewalDate")
+                            ? field(fields, "renewalDate")
+                                    .flatMap(Try.toMap(LocalDate::parse))
+                                    .map(Optional::of)
+                            : Result.ok(Optional.empty()));
+            fold.add(fields.containsKey("acceptedTerms")
+                    ? VoidResult.ok()
+                    : VoidResult.err("Terms must be accepted"));
+
+            return fold.finish().flatMap(oks -> {
+                if (oks.get(age) < 18 && oks.get(score) > 100.0) {
+                    return Result.err("Score exceeds maximum allowed for minors");
+                }
+                return Result.ok(new UserProfile(
+                        oks.get(id),
+                        oks.get(username),
+                        oks.get(age),
+                        oks.get(score),
+                        oks.get(renewalDate)));
+            });
+        }
+    }
+    // snips-end: result_fold_from_map
 }
