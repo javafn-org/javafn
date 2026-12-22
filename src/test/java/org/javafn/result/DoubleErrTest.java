@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class DoubleErrTest {
 
@@ -13,7 +15,7 @@ class DoubleErrTest {
         var res = DoubleResult.err("fail");
         var mapped = res.map(v -> v * 2);
         assertTrue(mapped.isErr());
-        assertEquals("fail", mapped.expectErr().message());
+        assertEquals("fail", assertErr(mapped).message());
     }
 
     @Test
@@ -22,7 +24,7 @@ class DoubleErrTest {
         var res = DoubleResult.err("fail");
         var flatMapped = res.flatMap(v -> DoubleResult.ok(v + 1.0));
         assertTrue(flatMapped.isErr());
-        assertEquals("fail", flatMapped.expectErr().message());
+        assertEquals("fail", assertErr(flatMapped).message());
     }
 
     @Test
@@ -31,7 +33,7 @@ class DoubleErrTest {
         var res = DoubleResult.err("fail");
         var mapped = res.mapErr(e -> AnyError.from("mapped error"));
         assertTrue(mapped.isErr());
-        assertEquals("mapped error", mapped.expectErr().message());
+        assertEquals("mapped error", assertErr(mapped).message());
     }
 
     @Test
@@ -40,7 +42,7 @@ class DoubleErrTest {
         var res = DoubleResult.err("fail");
         var recovered = res.flatRecover(e -> DoubleResult.ok(123.4));
         assertTrue(recovered.isOk());
-        assertEquals(123.4, recovered.expectOk(), 0.0001);
+        assertEquals(123.4, assertOk(recovered), 0.0001);
     }
 
     @Test
@@ -49,7 +51,7 @@ class DoubleErrTest {
         var res = DoubleResult.err("fail");
         var recovered = res.flatRecover(e -> DoubleResult.err("still failing"));
         assertTrue(recovered.isErr());
-        assertEquals("still failing", recovered.expectErr().message());
+        assertEquals("still failing", assertErr(recovered).message());
     }
 
     @Test
@@ -74,7 +76,7 @@ class DoubleErrTest {
         var res = DoubleResult.err("fail");
         var recovered = res.recoverIf(e -> e.message().contains("fail"), e -> 123.4);
         assertTrue(recovered.isOk());
-        assertEquals(123.4, recovered.expectOk(), 0.0001);
+        assertEquals(123.4, assertOk(recovered), 0.0001);
 
         var notRecovered = res.recoverIf(e -> e.message().contains("success"), e -> 123.4);
         assertSame(res, notRecovered);
@@ -116,7 +118,7 @@ class DoubleErrTest {
         if (res instanceof DoubleResult.Err asErr) {
             Result<String> coerced = asErr.into();
             assertTrue(coerced.isErr());
-            assertEquals("fail", coerced.expectErr().message());
+            assertEquals("fail", assertErr(coerced).message());
         } else {
             fail();
         }
@@ -128,12 +130,12 @@ class DoubleErrTest {
         var res = new DoubleResult.Err(AnyError.from("fail"));
         
         assertTrue(res.into().isErr());
-        assertEquals("fail", res.into().expectErr().message());
+        assertEquals("fail", assertErr(res.into()).message());
 
         assertTrue(res.intoLong().isErr());
-        assertEquals("fail", res.intoLong().expectErr().message());
+        assertEquals("fail", assertErr(res.intoLong()).message());
 
         assertTrue(res.intoInt().isErr());
-        assertEquals("fail", res.intoInt().expectErr().message());
+        assertEquals("fail", assertErr(res.intoInt()).message());
     }
 }

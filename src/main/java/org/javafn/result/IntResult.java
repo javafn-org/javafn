@@ -86,6 +86,7 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
      * @return the ok value in this Result
      * @throws IllegalStateException if this Result is not actually an Ok
      */
+    @Deprecated(forRemoval = true)
     default int expectOk() {
         throw new IllegalStateException("Expected IntResult to be an Ok instance, but it was not");
     }
@@ -263,6 +264,7 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
 
         @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
+        @Deprecated(forRemoval = true)
         @Override public @NotNull AnyError expectErr() { return value; }
 
         @Override public @NotNull Optional<AnyError> optErr() { return Optional.ofNullable(value); }
@@ -349,8 +351,11 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
 
         @Override public boolean isOk() { return true; }
 
+        @Deprecated(forRemoval = true)
         @Override public int expectInt() { return value; }
+        @Deprecated(forRemoval = true)
         @Override public int expectOk() { return value; }
+        @Deprecated(forRemoval = true)
         @Override public @NotNull Integer expectObj() { return value; }
 
         @Override public OptionalInt opt() { return OptionalInt.of(value); }

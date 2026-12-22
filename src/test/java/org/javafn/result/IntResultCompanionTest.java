@@ -9,6 +9,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class IntResultCompanionTest {
 
@@ -18,7 +20,7 @@ class IntResultCompanionTest {
         var res = IntResult.ok(123);
         Function<IntResult, IntResult> mapper = IntResult.Oks.map(v -> v * 2);
         var result = mapper.apply(res);
-        assertEquals(246, result.expectOk());
+        assertEquals(246, assertOk(result));
     }
 
     @Test
@@ -58,7 +60,7 @@ class IntResultCompanionTest {
         var res = IntResult.ok(123);
         Function<IntResult, IntResult> flatMap = IntResult.Oks.flatMap(v -> IntResult.ok(v + 1));
         var result = flatMap.apply(res);
-        assertEquals(124, result.expectOk());
+        assertEquals(124, assertOk(result));
     }
 
     @Test
@@ -77,7 +79,7 @@ class IntResultCompanionTest {
         var res = IntResult.err("fail");
         Function<IntResult, IntResult> mapper = IntResult.Errs.map(e -> AnyError.from("mapped"));
         var result = mapper.apply(res);
-        assertEquals("mapped", result.expectErr().message());
+        assertEquals("mapped", assertErr(result).message());
     }
 
     @Test
@@ -109,7 +111,7 @@ class IntResultCompanionTest {
         Function<IntResult, IntResult> recoverIf = IntResult.Errs.recoverIf(e -> e.message().contains("fail"), e -> 123);
         var result = recoverIf.apply(res);
         assertTrue(result.isOk());
-        assertEquals(123, result.expectOk());
+        assertEquals(123, assertOk(result));
     }
 
     @Test
@@ -119,7 +121,7 @@ class IntResultCompanionTest {
         Function<IntResult, IntResult> flatRecover = IntResult.Errs.flatRecover(e -> IntResult.ok(123));
         var result = flatRecover.apply(res);
         assertTrue(result.isOk());
-        assertEquals(123, result.expectOk());
+        assertEquals(123, assertOk(result));
     }
 
     @Test

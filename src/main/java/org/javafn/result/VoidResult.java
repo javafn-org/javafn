@@ -91,6 +91,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @return the ok value in this VoidResult
      * @throws IllegalStateException if this VoidResult is not actually an Ok
      */
+    @Deprecated(forRemoval = true)
     default @NonNull Unit expectOk() {
         throw new IllegalStateException("Expected VoidResult to be an Ok instance, but it was not");
     }
@@ -243,6 +244,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
 
         @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
+        @Deprecated(forRemoval = true)
         @Override public @NonNull AnyError expectErr() { return value; }
 
         @Override public @NonNull Optional<AnyError> optErr() { return Optional.of(value); }
@@ -300,7 +302,9 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         INSTANCE ;
         @Override public boolean isOk() { return true; }
 
+        @Deprecated(forRemoval = true)
         @Override public @NotNull Unit expectOk() { return Unit.NIL; }
+        @Deprecated(forRemoval = true)
         @Override public @NotNull Unit expectObj() { return Unit.NIL; }
 
         @Override public <Q> @NonNull Result<Q> map(@NonNull final Function<AnyError, AnyError> fnErr, @NonNull final Supplier<Q> fnOk) {

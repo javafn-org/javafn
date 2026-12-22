@@ -143,6 +143,7 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
      * @return the ok value in this Result
      * @throws IllegalStateException if this Result is not actually an Ok
      */
+    @Deprecated(forRemoval = true)
     default @NonNull OK expectOk() {
         throw new IllegalStateException("Expected Result to be an Ok instance, but it was not");
     }
@@ -339,6 +340,7 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
 
         @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
+        @Deprecated(forRemoval = true)
         @Override public @NonNull AnyError expectErr() { return value; }
 
         @Override public @NonNull Optional<AnyError> optErr() { return Optional.of(value); }
@@ -426,6 +428,7 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
 
         @Override public boolean isOk() { return true; }
 
+        @Deprecated(forRemoval = true)
         @Override public @NonNull OK expectOk() { return value; }
 
         @Override public @NonNull Optional<OK> opt() { return Optional.of(value); }

@@ -7,6 +7,8 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class OkTest {
 
@@ -16,7 +18,7 @@ class OkTest {
         var res = Result.ok("123");
         var mapped = res.map(Integer::parseInt);
         assertTrue(mapped.isOk());
-        assertEquals(123, mapped.expectOk());
+        assertEquals(123, assertOk(mapped));
     }
 
     @Test
@@ -31,7 +33,7 @@ class OkTest {
             }
         });
         assertTrue(flatMapped.isOk());
-        assertEquals(123, flatMapped.expectOk());
+        assertEquals(123, assertOk(flatMapped));
     }
 
     @Test
@@ -40,7 +42,7 @@ class OkTest {
         var res = Result.ok("abc");
         var flatMapped = res.flatMap(v -> Result.err("invalid"));
         assertTrue(flatMapped.isErr());
-        assertEquals("invalid", flatMapped.expectErr().message());
+        assertEquals("invalid", assertErr(flatMapped).message());
     }
 
     @Test
@@ -73,7 +75,7 @@ class OkTest {
         var res = Result.ok("fail me");
         var failed = res.failIf(s -> s.contains("fail"), s -> AnyError.from("failed!"));
         assertTrue(failed.isErr());
-        assertEquals("failed!", failed.expectErr().message());
+        assertEquals("failed!", assertErr(failed).message());
 
         var notFailed = res.failIf(s -> s.contains("success"), s -> AnyError.from("failed!"));
         assertSame(res, notFailed);
@@ -115,15 +117,15 @@ class OkTest {
         
         var intRes = res.mapToInt(Integer::parseInt);
         assertTrue(intRes.isOk());
-        assertEquals(123, intRes.expectOk());
+        assertEquals(123, assertOk(intRes));
 
         var longRes = res.mapToLong(Long::parseLong);
         assertTrue(longRes.isOk());
-        assertEquals(123L, longRes.expectOk());
+        assertEquals(123L, assertOk(longRes));
 
         var doubleRes = res.mapToDouble(Double::parseDouble);
         assertTrue(doubleRes.isOk());
-        assertEquals(123.0, doubleRes.expectOk());
+        assertEquals(123.0, assertOk(doubleRes));
     }
 
     @Test

@@ -86,6 +86,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @return the ok value in this Result
      * @throws IllegalStateException if this Result is not actually an Ok
      */
+    @Deprecated(forRemoval = true)
     default double expectOk() {
         throw new IllegalStateException("Expected DoubleResult to be an Ok instance, but it was not");
     }
@@ -260,6 +261,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
 
         @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
+        @Deprecated(forRemoval = true)
         @Override public @NotNull AnyError expectErr() { return value; }
 
         @Override public @NotNull Optional<AnyError> optErr() { return Optional.ofNullable(value); }
@@ -345,8 +347,11 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
 
         @Override public boolean isOk() { return true; }
 
+        @Deprecated(forRemoval = true)
         @Override public double expectDouble() { return value; }
+        @Deprecated(forRemoval = true)
         @Override public double expectOk() { return value; }
+        @Deprecated(forRemoval = true)
         @Override public @NonNull Double expectObj() { return value; }
 
         @Override public OptionalDouble opt() { return OptionalDouble.of(value); }

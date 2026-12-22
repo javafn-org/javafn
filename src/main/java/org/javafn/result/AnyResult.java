@@ -89,6 +89,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @return the error value in this Result
      * @throws IllegalStateException if this Result is not actually an Err
      */
+    @Deprecated(forRemoval = true)
     default @NonNull AnyError expectErr() {
         throw new IllegalStateException("Expected result to be an Err instance, but it was not");
     }
@@ -187,6 +188,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @return the ok value in this Result
      * @throws IllegalStateException if this AnyResult is not actually an Ok
      */
+    @Deprecated(forRemoval = true)
     default @NonNull OK expectObj() { throw new IllegalStateException("Called expectObj on AnyResult that was not an Ok variant"); }
     /**
      * Unsafe operation, only safe in a branch opposite a test against err
@@ -202,6 +204,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @return the ok value in this Result
      * @throws IllegalStateException if this AnyResult is not actually an IntResult.Ok
      */
+    @Deprecated(forRemoval = true)
     default int expectInt() { throw new IllegalStateException("Called expectInt on AnyResult that was not an Ok int variant"); }
     /**
      * Unsafe operation, only safe in a branch opposite a test against err
@@ -217,6 +220,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @return the ok value in this Result
      * @throws IllegalStateException if this AnyResult is not actually a LongResult.Ok
      */
+    @Deprecated(forRemoval = true)
     default long expectLong() { throw new IllegalStateException("Called expectLong on AnyResult that was not an Ok long variant"); }
     /**
      * Unsafe operation, only safe in a branch opposite a test against err
@@ -232,5 +236,6 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @return the ok value in this Result
      * @throws IllegalStateException if this AnyResult is not actually a DoubleResult.Ok
      */
+    @Deprecated(forRemoval = true)
     default double expectDouble() { throw new IllegalStateException("Called expectDouble on AnyResult that was not an Ok double variant"); }
 }

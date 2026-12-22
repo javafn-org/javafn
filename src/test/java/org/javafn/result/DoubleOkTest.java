@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class DoubleOkTest {
 
@@ -13,7 +15,7 @@ class DoubleOkTest {
         var res = DoubleResult.ok(123.4);
         var mapped = res.map(v -> v * 2);
         assertTrue(mapped.isOk());
-        assertEquals(246.8, mapped.expectOk(), 0.0001);
+        assertEquals(246.8, assertOk(mapped), 0.0001);
     }
 
     @Test
@@ -25,7 +27,7 @@ class DoubleOkTest {
             return DoubleResult.err("too small");
         });
         assertTrue(flatMapped.isOk());
-        assertEquals(124.4, flatMapped.expectOk(), 0.0001);
+        assertEquals(124.4, assertOk(flatMapped), 0.0001);
     }
 
     @Test
@@ -37,7 +39,7 @@ class DoubleOkTest {
             return DoubleResult.err("too small");
         });
         assertTrue(flatMapped.isErr());
-        assertEquals("too small", flatMapped.expectErr().message());
+        assertEquals("too small", assertErr(flatMapped).message());
     }
 
     @Test
@@ -70,7 +72,7 @@ class DoubleOkTest {
         var res = DoubleResult.ok(123.4);
         var failed = res.failIf(v -> v > 100.0, v -> AnyError.from("too large"));
         assertTrue(failed.isErr());
-        assertEquals("too large", failed.expectErr().message());
+        assertEquals("too large", assertErr(failed).message());
 
         var notFailed = res.failIf(v -> v < 100.0, v -> AnyError.from("too small"));
         assertSame(res, notFailed);
@@ -120,18 +122,18 @@ class DoubleOkTest {
         
         var longRes = res.mapToLong(v -> (long)(v * 2));
         assertTrue(longRes.isOk());
-        assertEquals(246L, longRes.expectOk());
+        assertEquals(246L, assertOk(longRes));
 
         var intRes = res.mapToInt(v -> (int)(v * 2));
         assertTrue(intRes.isOk());
-        assertEquals(246, intRes.expectOk());
+        assertEquals(246, assertOk(intRes));
 
         var objRes = res.mapToObj(v -> "val-" + v);
         assertTrue(objRes.isOk());
-        assertEquals("val-123.4", objRes.expectOk());
+        assertEquals("val-123.4", assertOk(objRes));
 
         var boxedRes = res.boxed();
         assertTrue(boxedRes.isOk());
-        assertEquals(123.4, boxedRes.expectOk());
+        assertEquals(123.4, assertOk(boxedRes));
     }
 }

@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class LongErrTest {
 
@@ -13,7 +15,7 @@ class LongErrTest {
         var res = LongResult.err("fail");
         var mapped = res.map(v -> v * 2);
         assertTrue(mapped.isErr());
-        assertEquals("fail", mapped.expectErr().message());
+        assertEquals("fail", assertErr(mapped).message());
     }
 
     @Test
@@ -22,7 +24,7 @@ class LongErrTest {
         var res = LongResult.err("fail");
         var flatMapped = res.flatMap(v -> LongResult.ok(v + 1));
         assertTrue(flatMapped.isErr());
-        assertEquals("fail", flatMapped.expectErr().message());
+        assertEquals("fail", assertErr(flatMapped).message());
     }
 
     @Test
@@ -31,7 +33,7 @@ class LongErrTest {
         var res = LongResult.err("fail");
         var mapped = res.mapErr(e -> AnyError.from("mapped error"));
         assertTrue(mapped.isErr());
-        assertEquals("mapped error", mapped.expectErr().message());
+        assertEquals("mapped error", assertErr(mapped).message());
     }
 
     @Test
@@ -40,7 +42,7 @@ class LongErrTest {
         var res = LongResult.err("fail");
         var recovered = res.flatRecover(e -> LongResult.ok(123L));
         assertTrue(recovered.isOk());
-        assertEquals(123L, recovered.expectOk());
+        assertEquals(123L, assertOk(recovered));
     }
 
     @Test
@@ -49,7 +51,7 @@ class LongErrTest {
         var res = LongResult.err("fail");
         var recovered = res.flatRecover(e -> LongResult.err("still failing"));
         assertTrue(recovered.isErr());
-        assertEquals("still failing", recovered.expectErr().message());
+        assertEquals("still failing", assertErr(recovered).message());
     }
 
     @Test
@@ -74,7 +76,7 @@ class LongErrTest {
         var res = LongResult.err("fail");
         var recovered = res.recoverIf(e -> e.message().contains("fail"), e -> 123L);
         assertTrue(recovered.isOk());
-        assertEquals(123L, recovered.expectOk());
+        assertEquals(123L, assertOk(recovered));
 
         var notRecovered = res.recoverIf(e -> e.message().contains("success"), e -> 123L);
         assertSame(res, notRecovered);
@@ -116,7 +118,7 @@ class LongErrTest {
         if (res instanceof LongResult.Err asErr) {
             Result<String> coerced = asErr.into();
             assertTrue(coerced.isErr());
-            assertEquals("fail", coerced.expectErr().message());
+            assertEquals("fail", assertErr(coerced).message());
         } else {
             fail();
         }
@@ -128,12 +130,12 @@ class LongErrTest {
         var res = new LongResult.Err(AnyError.from("fail"));
 
         assertTrue(res.into().isErr());
-        assertEquals("fail", res.into().expectErr().message());
+        assertEquals("fail", assertErr(res.into()).message());
         
         assertTrue(res.intoInt().isErr());
-        assertEquals("fail", res.intoInt().expectErr().message());
+        assertEquals("fail", assertErr(res.intoInt()).message());
 
         assertTrue(res.intoDouble().isErr());
-        assertEquals("fail", res.intoDouble().expectErr().message());
+        assertEquals("fail", assertErr(res.intoDouble()).message());
     }
 }

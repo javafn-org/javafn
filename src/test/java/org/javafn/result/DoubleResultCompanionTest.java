@@ -9,6 +9,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class DoubleResultCompanionTest {
 
@@ -18,7 +20,7 @@ class DoubleResultCompanionTest {
         var res = DoubleResult.ok(123.4);
         Function<DoubleResult, DoubleResult> mapper = DoubleResult.Oks.map(v -> v * 2);
         var result = mapper.apply(res);
-        assertEquals(246.8, result.expectOk(), 0.0001);
+        assertEquals(246.8, assertOk(result), 0.0001);
     }
 
     @Test
@@ -58,7 +60,7 @@ class DoubleResultCompanionTest {
         var res = DoubleResult.ok(123.4);
         Function<DoubleResult, DoubleResult> flatMap = DoubleResult.Oks.flatMap(v -> DoubleResult.ok(v + 1.0));
         var result = flatMap.apply(res);
-        assertEquals(124.4, result.expectOk(), 0.0001);
+        assertEquals(124.4, assertOk(result), 0.0001);
     }
 
     @Test
@@ -77,7 +79,7 @@ class DoubleResultCompanionTest {
         var res = DoubleResult.err("fail");
         Function<DoubleResult, DoubleResult> mapper = DoubleResult.Errs.map(e -> AnyError.from("mapped"));
         var result = mapper.apply(res);
-        assertEquals("mapped", result.expectErr().message());
+        assertEquals("mapped", assertErr(result).message());
     }
 
     @Test
@@ -109,7 +111,7 @@ class DoubleResultCompanionTest {
         Function<DoubleResult, DoubleResult> recoverIf = DoubleResult.Errs.recoverIf(e -> e.message().contains("fail"), e -> 123.4);
         var result = recoverIf.apply(res);
         assertTrue(result.isOk());
-        assertEquals(123.4, result.expectOk(), 0.0001);
+        assertEquals(123.4, assertOk(result), 0.0001);
     }
 
     @Test
@@ -119,7 +121,7 @@ class DoubleResultCompanionTest {
         Function<DoubleResult, DoubleResult> flatRecover = DoubleResult.Errs.flatRecover(e -> DoubleResult.ok(123.4));
         var result = flatRecover.apply(res);
         assertTrue(result.isOk());
-        assertEquals(123.4, result.expectOk(), 0.0001);
+        assertEquals(123.4, assertOk(result), 0.0001);
     }
 
     @Test

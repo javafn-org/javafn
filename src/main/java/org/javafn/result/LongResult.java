@@ -86,6 +86,7 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
      * @return the ok value in this Result
      * @throws IllegalStateException if this Result is not actually an Ok
      */
+    @Deprecated(forRemoval = true)
     default long expectOk() {
         throw new IllegalStateException("Expected LongResult to be an Ok instance, but it was not");
     }
@@ -255,6 +256,7 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
 
         @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
+        @Deprecated(forRemoval = true)
         @Override public @NotNull AnyError expectErr() { return value; }
 
         @Override public @NotNull Optional<AnyError> optErr() { return Optional.ofNullable(value); }
@@ -340,8 +342,11 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
 
         @Override public boolean isOk() { return true; }
 
+        @Deprecated(forRemoval = true)
         @Override public long expectLong() { return value; }
+        @Deprecated(forRemoval = true)
         @Override public long expectOk() { return value; }
+        @Deprecated(forRemoval = true)
         @Override public @NonNull Long expectObj() { return value; }
 
         @Override public OptionalLong opt() { return OptionalLong.of(value); }

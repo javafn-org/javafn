@@ -9,6 +9,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class LongResultCompanionTest {
 
@@ -18,7 +20,7 @@ class LongResultCompanionTest {
         var res = LongResult.ok(123L);
         Function<LongResult, LongResult> mapper = LongResult.Oks.map(v -> v * 2);
         var result = mapper.apply(res);
-        assertEquals(246L, result.expectOk());
+        assertEquals(246L, assertOk(result));
     }
 
     @Test
@@ -58,7 +60,7 @@ class LongResultCompanionTest {
         var res = LongResult.ok(123L);
         Function<LongResult, LongResult> flatMap = LongResult.Oks.flatMap(v -> LongResult.ok(v + 1));
         var result = flatMap.apply(res);
-        assertEquals(124L, result.expectOk());
+        assertEquals(124L, assertOk(result));
     }
 
     @Test
@@ -77,7 +79,7 @@ class LongResultCompanionTest {
         var res = LongResult.err("fail");
         Function<LongResult, LongResult> mapper = LongResult.Errs.map(e -> AnyError.from("mapped"));
         var result = mapper.apply(res);
-        assertEquals("mapped", result.expectErr().message());
+        assertEquals("mapped", assertErr(result).message());
     }
 
     @Test
@@ -109,7 +111,7 @@ class LongResultCompanionTest {
         Function<LongResult, LongResult> recoverIf = LongResult.Errs.recoverIf(e -> e.message().contains("fail"), e -> 123L);
         var result = recoverIf.apply(res);
         assertTrue(result.isOk());
-        assertEquals(123L, result.expectOk());
+        assertEquals(123L, assertOk(result));
     }
 
     @Test
@@ -119,7 +121,7 @@ class LongResultCompanionTest {
         Function<LongResult, LongResult> flatRecover = LongResult.Errs.flatRecover(e -> LongResult.ok(123L));
         var result = flatRecover.apply(res);
         assertTrue(result.isOk());
-        assertEquals(123L, result.expectOk());
+        assertEquals(123L, assertOk(result));
     }
 
     @Test

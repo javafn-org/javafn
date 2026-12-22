@@ -11,6 +11,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
 
 /**
  * Tests the {@link AnyResult} interface across every backing implementation
@@ -209,7 +210,7 @@ class AnyResultTest {
         assertInstanceOf(Result.class, boxed);
         assertTrue(boxed.isErr());
         assertFalse(boxed.isOk());
-        assertEquals(ERR, boxed.expectErr());
+        assertEquals(ERR, assertErr(boxed));
     }
 
     // -----------------------------------------------------------------------
@@ -234,7 +235,7 @@ class AnyResultTest {
         AnyResult<?, ?> mapped = res.mapErr(MAP_ERR);
         assertNotSame(res, mapped);
         assertTrue(mapped.isErr());
-        assertEquals(MAPPED_ERR, mapped.expectErr());
+        assertEquals(MAPPED_ERR, assertErr(mapped));
     }
 
     // -----------------------------------------------------------------------

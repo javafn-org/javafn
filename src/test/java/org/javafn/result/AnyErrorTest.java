@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
 
 class AnyErrorTest {
 
@@ -148,7 +149,7 @@ class AnyErrorTest {
                 Result.<String>err("err4")
         );
         assertTrue(resMixed.isErr());
-        assertEquals("err2\nerr4", resMixed.expectErr().message());
+        assertEquals("err2\nerr4", assertErr(resMixed).message());
 
         // All Err
         var resErr = AnyError.fold(
@@ -156,7 +157,7 @@ class AnyErrorTest {
                 Result.<String>err("err2")
         );
         assertTrue(resErr.isErr());
-        assertEquals("err1\nerr2", resErr.expectErr().message());
+        assertEquals("err1\nerr2", assertErr(resErr).message());
     }
 
     @Test
@@ -174,6 +175,6 @@ class AnyErrorTest {
         var err = AnyError.from("msg");
         var res = err.fail();
         assertTrue(res.isErr());
-        assertEquals("msg", res.expectErr().message());
+        assertEquals("msg", assertErr(res).message());
     }
 }

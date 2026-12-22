@@ -10,6 +10,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class ResultCompanionTest {
 
@@ -19,7 +21,7 @@ class ResultCompanionTest {
         var res = Result.ok("123");
         Function<Result<String>, Result<Integer>> mapper = Result.Oks.map(Integer::parseInt);
         var result = mapper.apply(res);
-        assertEquals(123, result.expectOk());
+        assertEquals(123, assertOk(result));
     }
 
     @Test
@@ -59,7 +61,7 @@ class ResultCompanionTest {
         var res = Result.ok("123");
         Function<Result<String>, Result<Integer>> flatMap = Result.Oks.flatMap(v -> Result.ok(Integer.parseInt(v)));
         var result = flatMap.apply(res);
-        assertEquals(123, result.expectOk());
+        assertEquals(123, assertOk(result));
     }
 
     @Test
@@ -78,7 +80,7 @@ class ResultCompanionTest {
         var res = Result.<String>err("fail");
         Function<Result<String>, Result<String>> mapper = Result.Errs.map(e -> AnyError.from("mapped"));
         var result = mapper.apply(res);
-        assertEquals("mapped", result.expectErr().message());
+        assertEquals("mapped", assertErr(result).message());
     }
 
     @Test
@@ -110,7 +112,7 @@ class ResultCompanionTest {
         Function<Result<String>, Result<String>> recoverIf = Result.Errs.recoverIf(e -> e.message().contains("fail"), e -> "recovered");
         var result = recoverIf.apply(res);
         assertTrue(result.isOk());
-        assertEquals("recovered", result.expectOk());
+        assertEquals("recovered", assertOk(result));
     }
 
     @Test
@@ -120,7 +122,7 @@ class ResultCompanionTest {
         Function<Result<String>, Result<String>> flatRecover = Result.Errs.flatRecover(e -> Result.ok("recovered"));
         var result = flatRecover.apply(res);
         assertTrue(result.isOk());
-        assertEquals("recovered", result.expectOk());
+        assertEquals("recovered", assertOk(result));
     }
 
     @Test
