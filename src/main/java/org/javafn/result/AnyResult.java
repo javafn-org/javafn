@@ -12,15 +12,16 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
 
     /**
      * Return true if this is an ok variant, false otherwise.
-     * This function is useful in a stream pipeline.
+     * Useful when you only need a predicate (for example, {@code stream.allMatch(Result::isOk)}).
+     * When unwrapping values in a stream pipeline, prefer {@code mapMulti} with the companion extractors:
      * <pre>{@code
-     * somestreamofResults.filter(Result::isOk).map(Result::expectOk)...
+     * someStreamOfResults.mapMulti(Result.Oks.extract())...
      * }</pre>
-     * More general usage would involve an instanceof check with pattern matching.
+     * For general usage outside a stream, use pattern matching with {@code instanceof}:
      * <pre>{@code
      * final Result<SomeType> res = doWork();
-     * if (res instanceof Ok<SomeType> asOk) {
-     *     asOk().value().methodOnSomeType();
+     * if (res instanceof Result.Ok<SomeType> asOk) {
+     *     asOk.value().methodOnSomeType();
      * }
      * }</pre>
      * @return true if this is an ok variant
@@ -48,19 +49,18 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
 
     /**
      * Return true if this is an err variant, false otherwise.
-     * This function is useful in a stream pipeline.
+     * Useful when you only need a predicate (for example, {@code stream.anyMatch(Result::isErr)}).
+     * When extracting errors in a stream pipeline, prefer {@code mapMulti} with the companion extractors:
      * <pre>{@code
-     * somestreamofResults.filter(Result::isErr).map(Result::expectErr)...
+     * someStreamOfResults.mapMulti(Result.Errs.extract())...
      * }</pre>
-     * More general usage would involve an instanceof check with pattern matching.
+     * For general usage outside a stream, use exhaustive pattern matching with {@code instanceof}:
      * <pre>{@code
-     * final SomeType st;
-     * {
+     * final SomeType st; {
      *     final Result<SomeType> res = doWork();
-     *     if (res instanceof Err<SomeType> asErr) {
-     *         return asErr.into();
-     *     }
-     *     st = res.expectOk();
+     *     if (res instanceof Result.Err<SomeType> asErr) return asErr.into();
+     *     else if (res instanceof Result.Ok<SomeType> asOk) st = asOk.value();
+     *     else throw Expect.exhaustiveMatchOnSealedType(Result.class);
      * }
      * st.methodOnSomeType();
      * }</pre>
@@ -75,19 +75,13 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
     default @NonNull Optional<AnyError> optErr() { return Optional.empty(); }
 
     /**
-     * Unsafe operation, only safe in a branch opposite a test against ok
-     * or inside a branch that checked {@link #isErr()}.
-     * Access the error value or throw an exception.
-     * <pre>{@code
-     * final Result<String> res = ...;
-     * if (res instanceof Ok<?> o) {
-     *     ... // do something with ok
-     * } else {
-     *     AnyError e = res.expectErr();
-     * }
-     * }</pre>
+     * Access the error value or throw an exception if this result is not an Err.
+     *
      * @return the error value in this Result
      * @throws IllegalStateException if this Result is not actually an Err
+     * @deprecated Use exhaustive pattern matching ({@code instanceof Err} / {@code instanceof Ok}
+     *     with {@link org.javafn.utils.Expect#exhaustiveMatchOnSealedType(Class)}),
+     *     {@code Errs.extract()} in stream pipelines, or {@code ResultAssertions.assertErr(...)} in tests.
      */
     @Deprecated(forRemoval = true)
     default @NonNull AnyError expectErr() {
@@ -175,66 +169,43 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
     @NonNull THIS ifErr(@NonNull Consumer<AnyError> fn);
 
     /**
-     * Unsafe operation, only safe in a branch opposite a test against err
-     * or inside a branch that checked {@link #isOk()}.
      * Access the ok value as an object (boxing any primitives) or throw an exception.
-     * <pre>{@code
-     * final Result<String> res = ...;
-     * if (res instanceof Err<?> e) {
-     *     return e.into();
-     * }
-     * final String value = res.expectObj();
-     * }</pre>
+     *
      * @return the ok value in this Result
      * @throws IllegalStateException if this AnyResult is not actually an Ok
+     * @deprecated Use exhaustive pattern matching ({@code instanceof Ok} / {@code instanceof Err}
+     *     with {@link org.javafn.utils.Expect#exhaustiveMatchOnSealedType(Class)}), {@link ResultFold},
+     *     {@code Oks.extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
      */
     @Deprecated(forRemoval = true)
     default @NonNull OK expectObj() { throw new IllegalStateException("Called expectObj on AnyResult that was not an Ok variant"); }
     /**
-     * Unsafe operation, only safe in a branch opposite a test against err
-     * or inside a branch that checked {@link #isOk()}.
-     * Access the ok value or throw an exception.
-     * <pre>{@code
-     * final IntResult res = ...;
-     * if (res instanceof Err e) {
-     *     return e.into();
-     * }
-     * final int value = res.expectInt();
-     * }</pre>
+     * Access the ok int value or throw an exception.
+     *
      * @return the ok value in this Result
      * @throws IllegalStateException if this AnyResult is not actually an IntResult.Ok
+     * @deprecated Use exhaustive pattern matching on {@link IntResult}, {@link ResultFold},
+     *     {@link IntResult.Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
      */
     @Deprecated(forRemoval = true)
     default int expectInt() { throw new IllegalStateException("Called expectInt on AnyResult that was not an Ok int variant"); }
     /**
-     * Unsafe operation, only safe in a branch opposite a test against err
-     * or inside a branch that checked {@link #isOk()}.
-     * Access the ok value or throw an exception.
-     * <pre>{@code
-     * final LongResult res = ...;
-     * if (res instanceof Err e) {
-     *     return e.into();
-     * }
-     * final long value = res.expectLong();
-     * }</pre>
+     * Access the ok long value or throw an exception.
+     *
      * @return the ok value in this Result
      * @throws IllegalStateException if this AnyResult is not actually a LongResult.Ok
+     * @deprecated Use exhaustive pattern matching on {@link LongResult}, {@link ResultFold},
+     *     {@link LongResult.Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
      */
     @Deprecated(forRemoval = true)
     default long expectLong() { throw new IllegalStateException("Called expectLong on AnyResult that was not an Ok long variant"); }
     /**
-     * Unsafe operation, only safe in a branch opposite a test against err
-     * or inside a branch that checked {@link #isOk()}.
-     * Access the ok value or throw an exception.
-     * <pre>{@code
-     * final DoubleResult res = ...;
-     * if (res instanceof Err e) {
-     *     return e.into();
-     * }
-     * final double value = res.expectDouble();
-     * }</pre>
+     * Access the ok double value or throw an exception.
+     *
      * @return the ok value in this Result
      * @throws IllegalStateException if this AnyResult is not actually a DoubleResult.Ok
+     * @deprecated Use exhaustive pattern matching on {@link DoubleResult}, {@link ResultFold},
+     *     {@link DoubleResult.Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
      */
     @Deprecated(forRemoval = true)
     default double expectDouble() { throw new IllegalStateException("Called expectDouble on AnyResult that was not an Ok double variant"); }

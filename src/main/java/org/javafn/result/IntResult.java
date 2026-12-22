@@ -73,18 +73,13 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
     }
 
     /**
-     * Unsafe operation, only safe in a branch opposite a test against err
-     * or inside a branch that checked {@link #isOk()}.
-     * Access the ok value or throw an exception.
-     * <pre>{@code
-     * final IntResult res = ...;
-     * if (res instanceof Err e) {
-     *     return e.into();
-     * }
-     * final int v = o.value();
-     * }</pre>
+     * Access the ok value or throw an exception if this result is not an Ok.
+     *
      * @return the ok value in this Result
      * @throws IllegalStateException if this Result is not actually an Ok
+     * @deprecated Use exhaustive pattern matching ({@code instanceof IntResult.Ok} / {@code instanceof IntResult.Err}
+     *     with {@link org.javafn.utils.Expect#exhaustiveMatchOnSealedType(Class)}), {@link ResultFold},
+     *     {@link Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
      */
     @Deprecated(forRemoval = true)
     default int expectOk() {
@@ -320,32 +315,23 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
 
     /**
      * An IntResult implementation that wraps an ok value, obtained by calling {@link IntResult#ok(int)}.
-     * To access {@link Ok#value}, You should obtain an Ok by doing an instanceof check
+     * To access {@link Ok#value}, obtain an {@code Ok} by pattern matching with {@code instanceof}:
      * <pre>{@code
      * final IntResult res = ...;
-     * if (res instanceof Ok o) {
+     * if (res instanceof IntResult.Ok o) {
      *     final int value = o.value();
      * }
      * }</pre>
-     * Note that this is safer than {@link IntResult#expectOk()} because that method throws an unchecked exception
-     * if the result type is not an Ok while this method guarantees the type is Ok.  In most cases though,
-     * you will use this pattern on the error case, typically returning res directly, and then calling
-     * {@link IntResult#expectOk()} because Java 17 does not have exhaustive if statements and therefore can't
-     * recognize the following doesn't need an else branch:
+     * When assigning an outer {@code final} variable in Java 17 (which lacks exhaustive {@code if}
+     * analysis on sealed types), close the chain with {@link org.javafn.utils.Expect#exhaustiveMatchOnSealedType(Class)}:
      * <pre>{@code
-     * final int value;
-     * {
+     * final int value; {
      *     final IntResult res = ...;
-     *     if (res instanceof Err e) {
-     *          return e;
-     *     } else if (res instanceof Ok o) {
-     *         value = o.value();
-     *     }
-     *     // Compile error, value may be undefined.
+     *     if (res instanceof IntResult.Err e) return e;
+     *     else if (res instanceof IntResult.Ok o) value = o.value();
+     *     else throw Expect.exhaustiveMatchOnSealedType(IntResult.class);
      * }
      * }</pre>
-     * This has been resolved in later versions of java.  We will likely remove the {@link IntResult#expectOk()}
-     * methods when our minimum supported version can utilize the exhaustive test of the sealed type.
      */
     record Ok(int value) implements IntResult {
 

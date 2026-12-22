@@ -76,20 +76,12 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
     }
 
     /**
-     * Unsafe operation, only safe in a branch opposite a test against err
-     * or inside a branch that checked {@link #isOk()}.
-     * Access the singular ok value or throw an exception.
-     * <pre>{@code
-     * final VoidResult res = ...;
-     * if (res instanceof Err e) {
-     *     return e.into();
-     * }
-     * final Unit value = res.expectOk();
-     * }</pre>
-     * Note that the ok value of a void result is fairly useless.  This method is included for
-     * compatibility with the other result types.
+     * Access the singular ok value or throw an exception if this VoidResult is not an Ok.
+     *
      * @return the ok value in this VoidResult
      * @throws IllegalStateException if this VoidResult is not actually an Ok
+     * @deprecated Use pattern matching ({@code instanceof VoidResult.Err}), {@link ResultFold},
+     *     or {@code ResultAssertions.assertOk(...)} in tests.
      */
     @Deprecated(forRemoval = true)
     default @NonNull Unit expectOk() {
