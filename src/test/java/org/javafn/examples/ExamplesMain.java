@@ -478,7 +478,7 @@ public class ExamplesMain {
         final Result<String> fail = a.fail();
 
         // Inspect specific error implementations when needed
-        if (c instanceof AnyError.ExceptionError<?> x) {
+        if (c instanceof AnyError.ExceptionError x) {
             x.error().printStackTrace();
         } else if (c instanceof AnyError.EnumError<?> e
                 && e.error() instanceof DomainError de) {

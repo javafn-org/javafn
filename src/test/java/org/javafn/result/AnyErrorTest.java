@@ -71,7 +71,7 @@ class AnyErrorTest {
     @DisplayName("EnumError includes details in message")
     void testEnumErrorDetails() {
         var err = AnyError.from(TestError.ACCESS_DENIED, "User not authorized");
-        assertEquals("ACCESS_DENIED: User not authorized", err.message());
+        assertEquals("User not authorized: ACCESS_DENIED", err.message());
     }
 
     @Test
@@ -94,10 +94,10 @@ class AnyErrorTest {
     }
 
     @Test
-    @DisplayName("Empty ErrorList produces empty message")
+    @DisplayName("ErrorList rejects fewer than 2 errors")
     void testEmptyErrorList() {
-        var err = new AnyError.ErrorList();
-        assertEquals("", err.message());
+        assertThrows(IllegalArgumentException.class, () -> new AnyError.ErrorList(List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new AnyError.ErrorList(List.of(AnyError.from("only one"))));
     }
 
     @Test
