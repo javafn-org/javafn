@@ -35,7 +35,7 @@ class ResultTest {
         // Exception err
         var ex = new RuntimeException("exception");
         var res3 = Result.<RuntimeException, String>err(ex);
-        assertEquals(ex, assertErr(res3).except());
+        assertEquals(ex, assertErr(res3).exception().orElseThrow());
 
         // Enum err
         enum MyError { FAIL }
@@ -48,6 +48,7 @@ class ResultTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     @DisplayName("expectOk throws exception when Result is Err")
     void testExpectOkFailure() {
         var res = Result.<String>err("fail");
@@ -55,6 +56,7 @@ class ResultTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     @DisplayName("expectErr throws exception when Result is Ok")
     void testExpectErrFailure() {
         var res = Result.ok("success");

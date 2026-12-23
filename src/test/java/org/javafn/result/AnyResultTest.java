@@ -119,6 +119,7 @@ class AnyResultTest {
     }
 
     @ParameterizedTest
+    @SuppressWarnings("removal")
     @MethodSource("oks")
     @DisplayName("expectErr throws for every Ok implementation")
     void expectErrThrowsForOk(AnyResult<?, ?> res) {
@@ -126,6 +127,7 @@ class AnyResultTest {
     }
 
     @ParameterizedTest
+    @SuppressWarnings("removal")
     @MethodSource("errs")
     @DisplayName("expectErr returns the error for every Err implementation")
     void expectErrReturnsErrorForErr(AnyResult<?, ?> res) {
@@ -261,5 +263,59 @@ class AnyResultTest {
         AnyResult<?, ?> returned = res.ifErr(fn);
         assertSame(res, returned);
         assertTrue(invoked[0]);
+    }
+
+    // -----------------------------------------------------------------------
+    // AnyErrVariant exception delegation
+    // -----------------------------------------------------------------------
+
+    @ParameterizedTest
+    @MethodSource("errs")
+    @DisplayName("AnyErrVariant delegates exception(), toException(), and toRuntimeException() for StringError")
+    void anyErrVariantExceptionDelegationForStringError(AnyResult<?, ?> res) {
+        AnyErrVariant err = assertInstanceOf(AnyErrVariant.class, res);
+        assertTrue(err.exception().isEmpty());
+        Exception ex = err.toException();
+        assertInstanceOf(AnyErrorException.class, ex);
+        assertEquals(ERR_MESSAGE, ex.getMessage());
+        assertTrue(ex.getStackTrace().length > 0);
+        RuntimeException rex = err.toRuntimeException();
+        assertInstanceOf(AnyErrorException.class, rex);
+        assertEquals(ERR_MESSAGE, rex.getMessage());
+    }
+
+    @Test
+    @DisplayName("AnyErrVariant delegates exception(), toException(), and toRuntimeException() for ExceptionError across all Result types")
+    void anyErrVariantExceptionDelegationForExceptionError() {
+        var checked = new java.io.IOException("disk error");
+        List<AnyErrVariant> checkedErrs = List.of(
+                Result.<Exception, String>err(checked),
+                IntResult.err(checked),
+                LongResult.err(checked),
+                DoubleResult.err(checked),
+                VoidResult.err(checked)
+        );
+        for (AnyErrVariant err : checkedErrs) {
+            assertSame(checked, err.exception().orElseThrow());
+            assertSame(checked, err.toException());
+            RuntimeException wrapped = err.toRuntimeException();
+            assertInstanceOf(AnyErrorException.class, wrapped);
+            assertSame(checked, wrapped.getCause());
+            assertEquals(0, wrapped.getStackTrace().length);
+        }
+
+        var unchecked = new IllegalStateException("bad state");
+        List<AnyErrVariant> uncheckedErrs = List.of(
+                Result.<Exception, String>err(unchecked),
+                IntResult.err(unchecked),
+                LongResult.err(unchecked),
+                DoubleResult.err(unchecked),
+                VoidResult.err(unchecked)
+        );
+        for (AnyErrVariant err : uncheckedErrs) {
+            assertSame(unchecked, err.exception().orElseThrow());
+            assertSame(unchecked, err.toException());
+            assertSame(unchecked, err.toRuntimeException());
+        }
     }
 }

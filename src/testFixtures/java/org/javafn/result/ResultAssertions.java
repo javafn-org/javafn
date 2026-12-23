@@ -87,25 +87,8 @@ public final class ResultAssertions {
 
 	private static AssertionError failExpectedOk(@NonNull final AnyError err, @Nullable final String message) {
 		final String prefix = (message == null || message.isEmpty()) ? "" : message + " — ";
-		final Throwable cause = extractCause(err);
+		final Throwable cause = err.exception().orElse(null);
 		final String detail = prefix + "Expected Ok, but got Err: " + err.message();
 		return cause != null ? new AssertionError(detail, cause) : new AssertionError(detail);
-	}
-
-	private static @Nullable Throwable extractCause(@NonNull final AnyError err) {
-		if (err instanceof AnyError.ExceptionError<?> x) {
-			return x.error();
-		} else if (err instanceof AnyError.ErrorList x) {
-			return x.errors().stream()
-					.<Throwable>mapMulti((subErr, fnKeep) -> {
-						final Throwable t = extractCause(subErr);
-						if (t != null) fnKeep.accept(t);
-					})
-					.findFirst()
-					.orElse(null);
-		} else if (err instanceof AnyError.ErrorWithContext ctx) {
-			return extractCause(ctx.err());
-		}
-		return null;
 	}
 }

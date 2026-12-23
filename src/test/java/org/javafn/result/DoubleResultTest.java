@@ -35,7 +35,7 @@ class DoubleResultTest {
         // Exception err
         var ex = new RuntimeException("exception");
         var res3 = DoubleResult.<RuntimeException>err(ex);
-        assertEquals(ex, assertErr(res3).except());
+        assertEquals(ex, assertErr(res3).exception().orElseThrow());
 
         // Enum err
         enum MyError { FAIL }
@@ -48,6 +48,7 @@ class DoubleResultTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     @DisplayName("expectOk throws exception when DoubleResult is Err")
     void testExpectOkFailure() {
         var res = DoubleResult.err("fail");
@@ -55,6 +56,7 @@ class DoubleResultTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     @DisplayName("expectErr throws exception when DoubleResult is Ok")
     void testExpectErrFailure() {
         var res = DoubleResult.ok(123.4);

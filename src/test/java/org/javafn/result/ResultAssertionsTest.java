@@ -55,13 +55,16 @@ class ResultAssertionsTest {
 				AssertionError.class,
 				() -> assertOk(Result.err(io).withContext("reading manifest").withContext("loading dataset"))
 		);
-		assertSame(io, wrapped.getCause());
+		assertTrue(wrapped.getCause() instanceof AnyErrorException, "Expected stackless AnyErrorException wrapper");
+		assertEquals("loading dataset: reading manifest", wrapped.getCause().getMessage());
+		assertEquals(0, wrapped.getCause().getStackTrace().length);
+		assertSame(io, wrapped.getCause().getCause());
 		assertTrue(wrapped.getMessage().contains("loading dataset"), wrapped.getMessage());
 		assertTrue(wrapped.getMessage().contains("reading manifest"), wrapped.getMessage());
 	}
 
 	@Test
-	void assertOkExtractsFirstExceptionCauseFromErrorList() {
+	void assertOkAttachesMaterializedExceptionsFromErrorList() {
 		final IOException firstIo = new IOException("first failure");
 		final IOException secondIo = new IOException("second failure");
 
@@ -71,13 +74,21 @@ class ResultAssertionsTest {
 				AnyError.from(secondIo)
 		));
 		final AssertionError fromMixed = assertThrows(AssertionError.class, () -> assertOk(Result.err(mixedList)));
-		assertSame(firstIo, fromMixed.getCause());
+		assertTrue(fromMixed.getCause() instanceof AnyErrorException, "Expected stackless AnyErrorException wrapper");
+		assertEquals(0, fromMixed.getCause().getStackTrace().length);
+		assertNull(fromMixed.getCause().getCause());
+		final Throwable[] suppressed = fromMixed.getCause().getSuppressed();
+		assertEquals(2, suppressed.length);
+		assertTrue(suppressed[0] instanceof AnyErrorException);
+		assertEquals("step 2", suppressed[0].getMessage());
+		assertSame(firstIo, suppressed[0].getCause());
+		assertSame(secondIo, suppressed[1]);
 		assertTrue(fromMixed.getMessage().contains("string error"), fromMixed.getMessage());
 		assertTrue(fromMixed.getMessage().contains("step 2"), fromMixed.getMessage());
 
 		final AnyError nestedList = new AnyError.ErrorList(List.of(
 				AnyError.from("outer string"),
-				new AnyError.ErrorList(List.of(AnyError.from(secondIo)))
+				new AnyError.ErrorList(List.of(AnyError.from("inner string"), AnyError.from(secondIo)))
 		));
 		final AssertionError fromNested = assertThrows(AssertionError.class, () -> assertOk(Result.err(nestedList)));
 		assertSame(secondIo, fromNested.getCause());

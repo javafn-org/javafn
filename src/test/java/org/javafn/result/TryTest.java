@@ -25,7 +25,7 @@ class TryTest {
         var res = Try.toGet(() -> {
             throw ex;
         });
-        assertEquals(ex, assertErr(res).except());
+        assertEquals(ex, assertErr(res).exception().orElseThrow());
     }
 
     @Test
@@ -42,7 +42,7 @@ class TryTest {
         var res = Try.toGetInt(() -> {
             throw ex;
         });
-        assertEquals(ex, assertErr(res).except());
+        assertEquals(ex, assertErr(res).exception().orElseThrow());
     }
 
     @Test
@@ -59,7 +59,7 @@ class TryTest {
         var res = Try.toGetLong(() -> {
             throw ex;
         });
-        assertEquals(ex, assertErr(res).except());
+        assertEquals(ex, assertErr(res).exception().orElseThrow());
     }
 
     @Test
@@ -76,7 +76,7 @@ class TryTest {
         var res = Try.toGetDouble(() -> {
             throw ex;
         });
-        assertEquals(ex, assertErr(res).except());
+        assertEquals(ex, assertErr(res).exception().orElseThrow());
     }
 
     @Test
@@ -93,7 +93,7 @@ class TryTest {
         var res = Try.to(() -> {
             throw ex;
         });
-        assertEquals(ex, assertErr(res).except());
+        assertEquals(ex, assertErr(res).exception().orElseThrow());
     }
 
     @Test
@@ -106,7 +106,7 @@ class TryTest {
         
         assertOk(fn.apply("success"));
         var failRes = fn.apply("fail");
-        assertEquals(ex, assertErr(failRes).except());
+        assertEquals(ex, assertErr(failRes).exception().orElseThrow());
     }
 
     @Test
@@ -122,7 +122,7 @@ class TryTest {
         assertEquals("hi-ok", assertOk(okRes));
         
         var errRes = fn.apply("fail");
-        assertEquals(ex, assertErr(errRes).except());
+        assertEquals(ex, assertErr(errRes).exception().orElseThrow());
     }
 
     @Test
@@ -138,7 +138,7 @@ class TryTest {
         assertEquals(123, assertOk(okRes));
         
         var errRes = fn.apply("fail");
-        assertEquals(ex, assertErr(errRes).except());
+        assertEquals(ex, assertErr(errRes).exception().orElseThrow());
     }
 
     @Test
@@ -154,7 +154,7 @@ class TryTest {
         assertEquals(123L, assertOk(okRes));
         
         var errRes = fn.apply("fail");
-        assertEquals(ex, assertErr(errRes).except());
+        assertEquals(ex, assertErr(errRes).exception().orElseThrow());
     }
 
     @Test
@@ -170,7 +170,7 @@ class TryTest {
         assertEquals(123.4, assertOk(okRes));
         
         var errRes = fn.apply("fail");
-        assertEquals(ex, assertErr(errRes).except());
+        assertEquals(ex, assertErr(errRes).exception().orElseThrow());
     }
 
     @Test
@@ -186,7 +186,7 @@ class TryTest {
         assertEquals("val-10", assertOk(okRes));
         
         var errRes = fn.apply(-1);
-        assertEquals(ex, assertErr(errRes).except());
+        assertEquals(ex, assertErr(errRes).exception().orElseThrow());
     }
 
     @Test
@@ -202,7 +202,7 @@ class TryTest {
         assertEquals("val-10", assertOk(okRes));
         
         var errRes = fn.apply(-1L);
-        assertEquals(ex, assertErr(errRes).except());
+        assertEquals(ex, assertErr(errRes).exception().orElseThrow());
     }
 
     @Test
@@ -218,6 +218,6 @@ class TryTest {
         assertEquals("val-10.0", assertOk(okRes));
         
         var errRes = fn.apply(-1.0);
-        assertEquals(ex, assertErr(errRes).except());
+        assertEquals(ex, assertErr(errRes).exception().orElseThrow());
     }
 }

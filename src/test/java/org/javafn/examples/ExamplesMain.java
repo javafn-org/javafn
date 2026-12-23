@@ -471,7 +471,7 @@ public class ExamplesMain {
 
         // Add context or join several errors into one
         final AnyError contextual = b.withContext("while fetching report");
-        final AnyError combined = a.join(contextual).join(c);
+        final AnyError combined = AnyError.joined(a, contextual, c);
         final String msg = combined.message();
 
         // Turn any AnyError into an Err Result (also failInt/failLong/failDouble/failVoid)

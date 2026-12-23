@@ -36,7 +36,7 @@ class VoidResultTest {
         // Exception err
         var ex = new RuntimeException("exception");
         var res3 = VoidResult.<RuntimeException>err(ex);
-        assertEquals(ex, assertErr(res3).except());
+        assertEquals(ex, assertErr(res3).exception().orElseThrow());
 
         // Enum err
         enum MyError { FAIL }
@@ -49,6 +49,7 @@ class VoidResultTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     @DisplayName("expectErr throws exception when VoidResult is Ok")
     void testExpectErrFailure() {
         var res = VoidResult.ok();

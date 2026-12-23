@@ -2,6 +2,8 @@ package org.javafn.result;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
 
+import java.util.Optional;
+
 /**
  * Any of the result implementations wrapping an error value,
  * obtained by calling e.g., {@link Result#err(AnyError)}.
@@ -24,12 +26,32 @@ public interface AnyErrVariant {
      */
     @NonNull String message();
     /**
-     * Pass through to the underlying {@link AnyError#except()} function.
+     * Pass through to the underlying {@link AnyError#exception()} function.
      */
+    @NonNull Optional<Exception> exception();
+    /**
+     * Pass through to the underlying {@link AnyError#toException()} function.
+     */
+    @NonNull Exception toException();
+    /**
+     * Pass through to the underlying {@link AnyError#toRuntimeException()} function.
+     */
+    @NonNull RuntimeException toRuntimeException();
+    /**
+     * Pass through to the underlying {@link AnyError#except()} function.
+     *
+     * @deprecated Use {@link #exception()} to inspect for real exception(s) without fabricating one,
+     *             or {@link #toException()} to explicitly convert this error into a throwable.
+     */
+    @Deprecated(forRemoval = true)
     @NonNull Exception except();
     /**
      * Pass through to the underlying {@link AnyError#exceptUnchecked()} function.
+     *
+     * @deprecated Use {@link #exception()} to inspect for real exception(s) without fabricating one,
+     *             or {@link #toRuntimeException()} to explicitly convert this error into an unchecked exception.
      */
+    @Deprecated(forRemoval = true)
     @NonNull RuntimeException exceptUnchecked();
 
     /**

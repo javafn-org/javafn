@@ -243,9 +243,15 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
 
         @Override public boolean isErr() { return true; }
 
-        public @NonNull String message() { return value.message(); }
-        public @NonNull Exception except() { return value.except(); }
-        public @NonNull RuntimeException exceptUnchecked() { return value.exceptUnchecked(); }
+        @Override public @NonNull String message() { return value.message(); }
+        @Override public @NonNull Optional<Exception> exception() { return value.exception(); }
+        @Override public @NonNull Exception toException() { return value.toException(); }
+        @Override public @NonNull RuntimeException toRuntimeException() { return value.toRuntimeException(); }
+        @Deprecated(forRemoval = true)
+        @Override public @NonNull Exception except() { return value.except(); }
+        @Deprecated(forRemoval = true)
+        @Override public @NonNull RuntimeException exceptUnchecked() { return value.exceptUnchecked(); }
+        @Deprecated(forRemoval = true)
         public @NonNull Err join(final @NonNull AnyError that) { return err(value.join(that)); }
 
         public <Z> @NonNull Result.Err<Z> into() { return Result.err(value); }

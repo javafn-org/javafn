@@ -227,6 +227,7 @@ class EitherTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     @DisplayName("expectLeft/expectRight return on matching variant and throw when variant is wrong")
     void testUnsafeExpects() {
         Either<Integer, String> eitherRight = Either.right("hello");
