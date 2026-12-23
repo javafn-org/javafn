@@ -372,7 +372,7 @@ public class ExamplesMain {
             final DayOfWeek dayOfWeek = right.value();
             description = "Recurring export on " + dayOfWeek;
         } else {
-            throw new IllegalStateException("Not possible, but required until Java21+");
+            throw Expect.exhaustiveMatchOnSealedType(Either.class);
         }
         System.out.println(description);
 
@@ -382,12 +382,11 @@ public class ExamplesMain {
                 dayOfWeek -> "Recurring export on " + dayOfWeek);
         System.out.println(sameDescription);
 
-        // Side effect: log the schedule details, returning the Either unmodified
+        // Terminal side effect: dispatch by variant
         schedule.use(
             instant -> System.out.println("Scheduled at: " + instant),
             day -> System.out.println("Recurring on: " + day)
         );
-
         // snips-end: either_usage
     }
 

@@ -88,9 +88,19 @@ public interface AnyError {
 
 	/* *******************************************************************************/
 
+	/**
+	 * @deprecated Use {@link ResultFold} to fold heterogeneous results while preserving typed values,
+	 * or {@link VoidResult#batch()} + {@link VoidResultBatch#fold()} for a stream of {@link VoidResult}s.
+	 */
+	@Deprecated(forRemoval = true)
 	static @NonNull VoidResult fold(@NonNull final AnyResult<?, ?>... results) {
 		return fold(Arrays.asList(results));
 	}
+	/**
+	 * @deprecated Use {@link ResultFold} to fold heterogeneous results while preserving typed values,
+	 * or {@link VoidResult#batch()} + {@link VoidResultBatch#fold()} for a stream of {@link VoidResult}s.
+	 */
+	@Deprecated(forRemoval = true)
 	static @NonNull VoidResult fold(@NonNull final Collection<AnyResult<?, ?>> results) {
 		return results.stream()
 				.<AnyError>mapMulti((r, toKeep) -> {
