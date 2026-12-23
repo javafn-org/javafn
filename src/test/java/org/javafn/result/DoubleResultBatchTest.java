@@ -152,7 +152,6 @@ class DoubleResultBatchTest {
         var batch = DoubleResultBatch.of(DoubleResult.ok(1.0), DoubleResult.ok(2.0));
         var folded = batch.fold();
 
-        assertTrue(folded.isOk());
         assertArrayEquals(new double[]{1.0, 2.0}, assertOk(folded));
     }
 
@@ -162,7 +161,6 @@ class DoubleResultBatchTest {
         var batch = DoubleResultBatch.of(DoubleResult.err("err1"), DoubleResult.err("err2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isErr());
         assertEquals("err1\nerr2", assertErr(folded).message());
     }
 
@@ -172,7 +170,6 @@ class DoubleResultBatchTest {
         var batch = DoubleResultBatch.of(DoubleResult.ok(1.0), DoubleResult.err("err2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isErr());
         assertEquals("err2", assertErr(folded).message());
     }
 

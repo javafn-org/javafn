@@ -51,7 +51,7 @@ class LongResultCompanionTest {
         var res = LongResult.ok(123L);
         Function<LongResult, LongResult> failIf = LongResult.Oks.failIf(v -> v > 100L, v -> AnyError.from("failed"));
         var result = failIf.apply(res);
-        assertTrue(result.isErr());
+        assertErr(result);
     }
 
     @Test
@@ -110,7 +110,6 @@ class LongResultCompanionTest {
         var res = LongResult.err("fail");
         Function<LongResult, LongResult> recoverIf = LongResult.Errs.recoverIf(e -> e.message().contains("fail"), e -> 123L);
         var result = recoverIf.apply(res);
-        assertTrue(result.isOk());
         assertEquals(123L, assertOk(result));
     }
 
@@ -120,7 +119,6 @@ class LongResultCompanionTest {
         var res = LongResult.err("fail");
         Function<LongResult, LongResult> flatRecover = LongResult.Errs.flatRecover(e -> LongResult.ok(123L));
         var result = flatRecover.apply(res);
-        assertTrue(result.isOk());
         assertEquals(123L, assertOk(result));
     }
 

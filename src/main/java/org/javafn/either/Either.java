@@ -172,8 +172,9 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 
 	/**
 	 * Apply the supplied predicate to the wrapped left value or return true if this is a right.
-	 * Semantically, {@code return (this instanceof Right || fn.test(left))}
-	 * If you want {@code &&} semantics, use {@link #isLeft()}
+	 * Semantically, {@code return (this instanceof Right || fn.test(left))}.
+	 * If you want {@code &&} semantics, use {@code reduce(fn::test, r -> false)} or pattern matching
+	 * ({@code either instanceof Left<L, R> l && fn.test(l.value())}).
 	 * @param fn the predicate to apply to the left value
 	 * @return true if this is not a left or the result of applying the predicate to the left value
 	 */
@@ -183,8 +184,9 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 
 	/**
 	 * Apply the supplied predicate to the wrapped right value or return true if this is a left.
-	 * Semantically, {@code return (this instanceof Left || fn.test(right))}
-	 * If you want {@code &&} semantics, use {@link #isRight()}
+	 * Semantically, {@code return (this instanceof Left || fn.test(right))}.
+	 * If you want {@code &&} semantics, use {@code reduce(l -> false, fn::test)} or pattern matching
+	 * ({@code either instanceof Right<L, R> r && fn.test(r.value())}).
 	 * @param fn the predicate to apply to the right value
 	 * @return true if this is not a right or the result of applying the predicate to the right value
 	 */

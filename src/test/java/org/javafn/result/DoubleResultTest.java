@@ -13,8 +13,6 @@ class DoubleResultTest {
     @DisplayName("DoubleResult.ok factory creates an Ok instance with value")
     void testOkFactory() {
         var res = DoubleResult.ok(123.4);
-        assertTrue(res.isOk());
-        assertFalse(res.isErr());
         assertEquals(123.4, assertOk(res));
     }
 
@@ -23,13 +21,11 @@ class DoubleResultTest {
     void testErrFactories() {
         // String err
         var res1 = DoubleResult.err("error message");
-        assertTrue(res1.isErr());
         assertEquals("error message", assertErr(res1).message());
 
         // List err
         var messages = List.of("err1", "err2");
         var res2 = DoubleResult.err(messages);
-        assertTrue(res2.isErr());
         AnyError res2Err = assertErr(res2);
         assertInstanceOf(AnyError.ErrorList.class, res2Err);
         AnyError.ErrorList res2ErrLst = (AnyError.ErrorList) res2Err;
@@ -39,13 +35,11 @@ class DoubleResultTest {
         // Exception err
         var ex = new RuntimeException("exception");
         var res3 = DoubleResult.<RuntimeException>err(ex);
-        assertTrue(res3.isErr());
         assertEquals(ex, assertErr(res3).except());
 
         // Enum err
         enum MyError { FAIL }
         var res4 = DoubleResult.<MyError>err(MyError.FAIL);
-        assertTrue(res4.isErr());
         AnyError res4Err = assertErr(res4);
         assertInstanceOf(AnyError.EnumError.class, res4Err);
         AnyError.EnumError<? extends Enum<?>> res4ErrEnum = (AnyError.EnumError<?>) assertErr(res4);
@@ -80,7 +74,6 @@ class DoubleResultTest {
     void testWithContextErrWrapsError() {
         var res = DoubleResult.err("fail");
         var result = res.withContext("added context");
-        assertTrue(result.isErr());
         assertInstanceOf(AnyError.ErrorWithContext.class, assertErr(result));
         assertEquals("added context: fail", assertErr(result).message());
     }

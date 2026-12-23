@@ -17,7 +17,6 @@ class OkTest {
     void testMap() {
         var res = Result.ok("123");
         var mapped = res.map(Integer::parseInt);
-        assertTrue(mapped.isOk());
         assertEquals(123, assertOk(mapped));
     }
 
@@ -32,7 +31,6 @@ class OkTest {
                 return Result.err(e);
             }
         });
-        assertTrue(flatMapped.isOk());
         assertEquals(123, assertOk(flatMapped));
     }
 
@@ -41,7 +39,6 @@ class OkTest {
     void testFlatMapToErr() {
         var res = Result.ok("abc");
         var flatMapped = res.flatMap(v -> Result.err("invalid"));
-        assertTrue(flatMapped.isErr());
         assertEquals("invalid", assertErr(flatMapped).message());
     }
 
@@ -74,7 +71,6 @@ class OkTest {
     void testFailIf() {
         var res = Result.ok("fail me");
         var failed = res.failIf(s -> s.contains("fail"), s -> AnyError.from("failed!"));
-        assertTrue(failed.isErr());
         assertEquals("failed!", assertErr(failed).message());
 
         var notFailed = res.failIf(s -> s.contains("success"), s -> AnyError.from("failed!"));
@@ -116,15 +112,12 @@ class OkTest {
         var res = Result.ok("123");
         
         var intRes = res.mapToInt(Integer::parseInt);
-        assertTrue(intRes.isOk());
         assertEquals(123, assertOk(intRes));
 
         var longRes = res.mapToLong(Long::parseLong);
-        assertTrue(longRes.isOk());
         assertEquals(123L, assertOk(longRes));
 
         var doubleRes = res.mapToDouble(Double::parseDouble);
-        assertTrue(doubleRes.isOk());
         assertEquals(123.0, assertOk(doubleRes));
     }
 

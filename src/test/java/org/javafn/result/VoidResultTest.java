@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class VoidResultTest {
 
@@ -13,8 +14,7 @@ class VoidResultTest {
     @DisplayName("VoidResult.ok factory creates an Ok instance")
     void testOkFactory() {
         var res = VoidResult.ok();
-        assertTrue(res.isOk());
-        assertFalse(res.isErr());
+        assertOk(res);
     }
 
     @Test
@@ -22,13 +22,11 @@ class VoidResultTest {
     void testErrFactories() {
         // String err
         var res1 = VoidResult.err("error message");
-        assertTrue(res1.isErr());
         assertEquals("error message", assertErr(res1).message());
 
         // List err
         var messages = List.of("err1", "err2");
         var res2 = VoidResult.err(messages);
-        assertTrue(res2.isErr());
         AnyError res2Err = assertErr(res2);
         assertInstanceOf(AnyError.ErrorList.class, res2Err);
         AnyError.ErrorList res2ErrLst = (AnyError.ErrorList) res2Err;
@@ -38,13 +36,11 @@ class VoidResultTest {
         // Exception err
         var ex = new RuntimeException("exception");
         var res3 = VoidResult.<RuntimeException>err(ex);
-        assertTrue(res3.isErr());
         assertEquals(ex, assertErr(res3).except());
 
         // Enum err
         enum MyError { FAIL }
         var res4 = VoidResult.<MyError>err(MyError.FAIL);
-        assertTrue(res4.isErr());
         AnyError res4Err = assertErr(res4);
         assertInstanceOf(AnyError.EnumError.class, res4Err);
         AnyError.EnumError<? extends Enum<?>> res4ErrEnum = (AnyError.EnumError<?>) assertErr(res4);
@@ -72,7 +68,6 @@ class VoidResultTest {
     void testWithContextErrWrapsError() {
         var res = VoidResult.err("fail");
         var result = res.withContext("added context");
-        assertTrue(result.isErr());
         assertInstanceOf(AnyError.ErrorWithContext.class, assertErr(result));
         assertEquals("added context: fail", assertErr(result).message());
     }

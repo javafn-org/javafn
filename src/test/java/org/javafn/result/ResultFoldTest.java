@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ResultFoldTest {
@@ -14,7 +16,7 @@ class ResultFoldTest {
     void testEmptyFold() {
         final ResultFold fold = ResultFold.create();
         final Result<ResultFold.AllOk> res = fold.finish();
-        assertTrue(res.isOk());
+        assertOk(res);
     }
 
     @Test
@@ -34,7 +36,7 @@ class ResultFoldTest {
                         oks.get(longSlot),
                         oks.get(doubleSlot)));
 
-        assertTrue(combined instanceof Result.Ok<String> ok && "hello:42:9000000000:3.14".equals(ok.value()));
+        assertEquals("hello:42:9000000000:3.14", assertOk(combined));
     }
 
     @Test
@@ -45,7 +47,7 @@ class ResultFoldTest {
         final ResultFold.Slot<CharSequence> slot = fold.add(wildcardRes);
 
         final Result<CharSequence> out = fold.finish().map(oks -> oks.get(slot));
-        assertTrue(out instanceof Result.Ok<CharSequence> ok && "subtyped".equals(ok.value()));
+        assertEquals("subtyped", assertOk(out));
     }
 
     @Test
@@ -60,7 +62,7 @@ class ResultFoldTest {
         fold.add(LongResult.ok(1L));
 
         final Result<ResultFold.AllOk> res = fold.finish();
-        assertTrue(res instanceof Result.Err<?> err && err.value() == expected);
+        assertSame(expected, assertErr(res));
     }
 
     @Test
@@ -71,7 +73,7 @@ class ResultFoldTest {
         fold.add(VoidResult.err("void failed"));
 
         final Result<ResultFold.AllOk> res = fold.finish();
-        assertTrue(res instanceof Result.Err<?> err && "void failed".equals(err.value().message()));
+        assertEquals("void failed", assertErr(res).message());
     }
 
     @Test
@@ -87,8 +89,7 @@ class ResultFoldTest {
         fold.add(VoidResult.err("void err"));
 
         final Result<ResultFold.AllOk> res = fold.finish();
-        assertInstanceOf(Result.Err.class, res);
-        final AnyError err = ((Result.Err<ResultFold.AllOk>) res).value();
+        final AnyError err = assertErr(res);
         assertInstanceOf(AnyError.ErrorList.class, err);
         final List<String> messages = ((AnyError.ErrorList) err).errors().stream()
                 .map(AnyError::message)
@@ -145,16 +146,15 @@ class ResultFoldTest {
     void testFinishIdempotent() {
         final ResultFold okFold = ResultFold.create();
         final ResultFold.IntSlot slot = okFold.add(IntResult.ok(7));
-        assertEquals(7, okFold.finish().mapToInt(oks -> oks.get(slot)).opt().orElseThrow());
-        assertEquals(7, okFold.finish().mapToInt(oks -> oks.get(slot)).opt().orElseThrow());
+        assertEquals(7, assertOk(okFold.finish().mapToInt(oks -> oks.get(slot))));
+        assertEquals(7, assertOk(okFold.finish().mapToInt(oks -> oks.get(slot))));
 
         final ResultFold errFold = ResultFold.create();
         errFold.add(Result.err("e1"));
         errFold.add(Result.err("e2"));
         final Result<ResultFold.AllOk> first = errFold.finish();
         final Result<ResultFold.AllOk> second = errFold.finish();
-        assertTrue(first instanceof Result.Err<?> e1 && second instanceof Result.Err<?> e2
-                && e1.value().message().equals(e2.value().message()));
+        assertEquals(assertErr(first).message(), assertErr(second).message());
     }
 
     @Test
@@ -164,7 +164,7 @@ class ResultFoldTest {
         final ResultFold.IntSlot n = fold.add(IntResult.ok(5));
 
         final IntResult squared = fold.finish().mapToInt(oks -> oks.get(n) * oks.get(n));
-        assertTrue(squared instanceof IntResult.Ok ok && ok.value() == 25);
+        assertEquals(25, assertOk(squared));
     }
 
     @Test
@@ -179,7 +179,6 @@ class ResultFoldTest {
                         ? Result.err("min (%d) must not exceed max (%d)", oks.get(min), oks.get(max))
                         : Result.ok(oks.get(min) + ".." + oks.get(max)));
 
-        assertTrue(range instanceof Result.Err<?> err
-                && "min (10) must not exceed max (5)".equals(err.value().message()));
+        assertEquals("min (10) must not exceed max (5)", assertErr(range).message());
     }
 }

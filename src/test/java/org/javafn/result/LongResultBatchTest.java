@@ -152,7 +152,6 @@ class LongResultBatchTest {
         var batch = LongResultBatch.of(LongResult.ok(1L), LongResult.ok(2L));
         var folded = batch.fold();
 
-        assertTrue(folded.isOk());
         assertArrayEquals(new long[]{1L, 2L}, assertOk(folded));
     }
 
@@ -162,7 +161,6 @@ class LongResultBatchTest {
         var batch = LongResultBatch.of(LongResult.err("err1"), LongResult.err("err2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isErr());
         assertEquals("err1\nerr2", assertErr(folded).message());
     }
 
@@ -172,7 +170,6 @@ class LongResultBatchTest {
         var batch = LongResultBatch.of(LongResult.ok(1L), LongResult.err("err2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isErr());
         assertEquals("err2", assertErr(folded).message());
     }
 

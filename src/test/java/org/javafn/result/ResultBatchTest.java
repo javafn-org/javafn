@@ -137,7 +137,6 @@ class ResultBatchTest {
         var batch = ResultBatch.of(Result.ok("ok1"), Result.ok("ok2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isOk());
         assertEquals(List.of("ok1", "ok2"), assertOk(folded));
     }
 
@@ -147,7 +146,6 @@ class ResultBatchTest {
         var batch = ResultBatch.of(Result.err("err1"), Result.<String>err("err2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isErr());
         assertEquals("err1\nerr2", assertErr(folded).message());
     }
 
@@ -157,7 +155,6 @@ class ResultBatchTest {
         var batch = ResultBatch.of(Result.ok("ok1"), Result.err("err2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isErr());
         assertEquals("err2", assertErr(folded).message());
     }
 

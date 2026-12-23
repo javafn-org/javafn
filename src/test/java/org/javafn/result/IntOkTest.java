@@ -14,7 +14,6 @@ class IntOkTest {
     void testMap() {
         var res = IntResult.ok(123);
         var mapped = res.map(v -> v * 2);
-        assertTrue(mapped.isOk());
         assertEquals(246, assertOk(mapped));
     }
 
@@ -26,7 +25,6 @@ class IntOkTest {
             if (v > 100) return IntResult.ok(v + 1);
             return IntResult.err("too small");
         });
-        assertTrue(flatMapped.isOk());
         assertEquals(124, assertOk(flatMapped));
     }
 
@@ -38,7 +36,6 @@ class IntOkTest {
             if (v > 100) return IntResult.ok(v + 1);
             return IntResult.err("too small");
         });
-        assertTrue(flatMapped.isErr());
         assertEquals("too small", assertErr(flatMapped).message());
     }
 
@@ -71,7 +68,6 @@ class IntOkTest {
     void testFailIf() {
         var res = IntResult.ok(123);
         var failed = res.failIf(v -> v > 100, v -> AnyError.from("too large"));
-        assertTrue(failed.isErr());
         assertEquals("too large", assertErr(failed).message());
 
         var notFailed = res.failIf(v -> v < 100, v -> AnyError.from("too small"));
@@ -121,19 +117,15 @@ class IntOkTest {
         var res = IntResult.ok(123);
         
         var longRes = res.mapToLong(v -> (long)v * 2);
-        assertTrue(longRes.isOk());
         assertEquals(246L, assertOk(longRes));
 
         var doubleRes = res.mapToDouble(v -> (double)v * 2);
-        assertTrue(doubleRes.isOk());
         assertEquals(246.0, assertOk(doubleRes));
 
         var objRes = res.mapToObj(v -> "val-" + v);
-        assertTrue(objRes.isOk());
         assertEquals("val-123", assertOk(objRes));
 
         var boxedRes = res.boxed();
-        assertTrue(boxedRes.isOk());
         assertEquals(123, assertOk(boxedRes));
     }
 }

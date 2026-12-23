@@ -51,7 +51,7 @@ class IntResultCompanionTest {
         var res = IntResult.ok(123);
         Function<IntResult, IntResult> failIf = IntResult.Oks.failIf(v -> v > 100, v -> AnyError.from("failed"));
         var result = failIf.apply(res);
-        assertTrue(result.isErr());
+        assertErr(result);
     }
 
     @Test
@@ -110,7 +110,6 @@ class IntResultCompanionTest {
         var res = IntResult.err("fail");
         Function<IntResult, IntResult> recoverIf = IntResult.Errs.recoverIf(e -> e.message().contains("fail"), e -> 123);
         var result = recoverIf.apply(res);
-        assertTrue(result.isOk());
         assertEquals(123, assertOk(result));
     }
 
@@ -120,7 +119,6 @@ class IntResultCompanionTest {
         var res = IntResult.err("fail");
         Function<IntResult, IntResult> flatRecover = IntResult.Errs.flatRecover(e -> IntResult.ok(123));
         var result = flatRecover.apply(res);
-        assertTrue(result.isOk());
         assertEquals(123, assertOk(result));
     }
 

@@ -7,6 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class AnyErrorTest {
 
@@ -139,7 +140,7 @@ class AnyErrorTest {
                 Result.ok("1"),
                 Result.ok("2")
         );
-        assertTrue(resOk.isOk());
+        assertOk(resOk);
 
         // Mixed
         var resMixed = AnyError.fold(
@@ -148,7 +149,6 @@ class AnyErrorTest {
                 Result.ok("3"),
                 Result.<String>err("err4")
         );
-        assertTrue(resMixed.isErr());
         assertEquals("err2\nerr4", assertErr(resMixed).message());
 
         // All Err
@@ -156,17 +156,16 @@ class AnyErrorTest {
                 Result.<String>err("err1"),
                 Result.<String>err("err2")
         );
-        assertTrue(resErr.isErr());
         assertEquals("err1\nerr2", assertErr(resErr).message());
     }
 
     @Test
     @DisplayName("static fail methods create Result.Err")
     void testStaticFail() {
-        assertTrue(AnyError.fail("msg").isErr());
-        assertTrue(AnyError.fail(List.of("m1", "m2")).isErr());
-        assertTrue(AnyError.fail(new Exception()).isErr());
-        assertTrue(AnyError.fail(TestError.FILE_NOT_FOUND).isErr());
+        assertErr(AnyError.fail("msg"));
+        assertErr(AnyError.fail(List.of("m1", "m2")));
+        assertErr(AnyError.fail(new Exception()));
+        assertErr(AnyError.fail(TestError.FILE_NOT_FOUND));
     }
 
     @Test
@@ -174,7 +173,6 @@ class AnyErrorTest {
     void testInstanceFail() {
         var err = AnyError.from("msg");
         var res = err.fail();
-        assertTrue(res.isErr());
         assertEquals("msg", assertErr(res).message());
     }
 }

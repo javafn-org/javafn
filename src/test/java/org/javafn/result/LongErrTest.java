@@ -14,7 +14,6 @@ class LongErrTest {
     void testMap() {
         var res = LongResult.err("fail");
         var mapped = res.map(v -> v * 2);
-        assertTrue(mapped.isErr());
         assertEquals("fail", assertErr(mapped).message());
     }
 
@@ -23,7 +22,6 @@ class LongErrTest {
     void testFlatMap() {
         var res = LongResult.err("fail");
         var flatMapped = res.flatMap(v -> LongResult.ok(v + 1));
-        assertTrue(flatMapped.isErr());
         assertEquals("fail", assertErr(flatMapped).message());
     }
 
@@ -32,7 +30,6 @@ class LongErrTest {
     void testMapErr() {
         var res = LongResult.err("fail");
         var mapped = res.mapErr(e -> AnyError.from("mapped error"));
-        assertTrue(mapped.isErr());
         assertEquals("mapped error", assertErr(mapped).message());
     }
 
@@ -41,7 +38,6 @@ class LongErrTest {
     void testFlatRecover() {
         var res = LongResult.err("fail");
         var recovered = res.flatRecover(e -> LongResult.ok(123L));
-        assertTrue(recovered.isOk());
         assertEquals(123L, assertOk(recovered));
     }
 
@@ -50,7 +46,6 @@ class LongErrTest {
     void testFlatRecoverToErr() {
         var res = LongResult.err("fail");
         var recovered = res.flatRecover(e -> LongResult.err("still failing"));
-        assertTrue(recovered.isErr());
         assertEquals("still failing", assertErr(recovered).message());
     }
 
@@ -75,7 +70,6 @@ class LongErrTest {
     void testRecoverIf() {
         var res = LongResult.err("fail");
         var recovered = res.recoverIf(e -> e.message().contains("fail"), e -> 123L);
-        assertTrue(recovered.isOk());
         assertEquals(123L, assertOk(recovered));
 
         var notRecovered = res.recoverIf(e -> e.message().contains("success"), e -> 123L);
@@ -117,7 +111,6 @@ class LongErrTest {
         var res = LongResult.err("fail").res();
         if (res instanceof LongResult.Err asErr) {
             Result<String> coerced = asErr.into();
-            assertTrue(coerced.isErr());
             assertEquals("fail", assertErr(coerced).message());
         } else {
             fail();
@@ -129,13 +122,10 @@ class LongErrTest {
     void testIntoSpecialized() {
         var res = new LongResult.Err(AnyError.from("fail"));
 
-        assertTrue(res.into().isErr());
         assertEquals("fail", assertErr(res.into()).message());
         
-        assertTrue(res.intoInt().isErr());
         assertEquals("fail", assertErr(res.intoInt()).message());
 
-        assertTrue(res.intoDouble().isErr());
         assertEquals("fail", assertErr(res.intoDouble()).message());
     }
 }
