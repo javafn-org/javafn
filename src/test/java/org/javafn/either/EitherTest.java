@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import java.util.Optional;
 
 import static java.util.function.Predicate.not;
+import static org.javafn.either.EitherAssertions.assertLeft;
+import static org.javafn.either.EitherAssertions.assertRight;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EitherTest {
@@ -16,7 +18,7 @@ class EitherTest {
         Either<Integer, String> either = Either.right("hello");
         assertTrue(either.isRight());
         assertFalse(either.isLeft());
-        assertEquals("hello", either.expectRight());
+        assertEquals("hello", assertRight(either));
         assertEquals(Optional.of("hello"), either.optRight());
         assertEquals(Optional.empty(), either.optLeft());
     }
@@ -27,7 +29,7 @@ class EitherTest {
         Either<Integer, String> either = Either.left(42);
         assertTrue(either.isLeft());
         assertFalse(either.isRight());
-        assertEquals(42, either.expectLeft());
+        assertEquals(42, assertLeft(either));
         assertEquals(Optional.of(42), either.optLeft());
         assertEquals(Optional.empty(), either.optRight());
     }
@@ -72,11 +74,11 @@ class EitherTest {
     void testMap() {
         Either<Integer, String> eitherRight = Either.right("hello");
         var mappedRight = eitherRight.map(i -> i * 2, String::toUpperCase);
-        assertEquals("HELLO", mappedRight.expectRight());
+        assertEquals("HELLO", assertRight(mappedRight));
 
         Either<Integer, String> eitherLeft = Either.left(42);
         var mappedLeft = eitherLeft.map(i -> i * 2, String::toUpperCase);
-        assertEquals(84, mappedLeft.expectLeft());
+        assertEquals(84, assertLeft(mappedLeft));
     }
 
     @Test
@@ -84,11 +86,11 @@ class EitherTest {
     void testMapLeft() {
         Either<Integer, String> eitherRight = Either.right("hello");
         var mappedRight = eitherRight.mapLeft(i -> i * 2);
-        assertEquals("hello", mappedRight.expectRight());
+        assertEquals("hello", assertRight(mappedRight));
 
         Either<Integer, String> eitherLeft = Either.left(42);
         var mappedLeft = eitherLeft.mapLeft(i -> i * 2);
-        assertEquals(84, mappedLeft.expectLeft());
+        assertEquals(84, assertLeft(mappedLeft));
     }
 
     @Test
@@ -96,11 +98,11 @@ class EitherTest {
     void testMapRight() {
         Either<Integer, String> eitherRight = Either.right("hello");
         var mappedRight = eitherRight.mapRight(String::toUpperCase);
-        assertEquals("HELLO", mappedRight.expectRight());
+        assertEquals("HELLO", assertRight(mappedRight));
 
         Either<Integer, String> eitherLeft = Either.left(42);
         var mappedLeft = eitherLeft.mapRight(String::toUpperCase);
-        assertEquals(42, mappedLeft.expectLeft());
+        assertEquals(42, assertLeft(mappedLeft));
     }
 
     @Test
@@ -160,18 +162,15 @@ class EitherTest {
     void testToRightIf() {
         Either<Integer, String> eitherLeftMatch = Either.left(10);
         var converted = eitherLeftMatch.toRightIf(i -> i > 0, i -> "Positive");
-        assertTrue(converted.isRight());
-        assertEquals("Positive", converted.expectRight());
+        assertEquals("Positive", assertRight(converted));
 
         Either<Integer, String> eitherLeftNoMatch = Either.left(-10);
         var notConverted = eitherLeftNoMatch.toRightIf(i -> i > 0, i -> "Positive");
-        assertTrue(notConverted.isLeft());
-        assertEquals(-10, notConverted.expectLeft());
+        assertEquals(-10, assertLeft(notConverted));
 
         Either<Integer, String> eitherRight = Either.right("already right");
         var rightStayed = eitherRight.toRightIf(i -> i > 0, i -> "Positive");
-        assertTrue(rightStayed.isRight());
-        assertEquals("already right", rightStayed.expectRight());
+        assertEquals("already right", assertRight(rightStayed));
     }
 
     @Test
@@ -179,18 +178,15 @@ class EitherTest {
     void testToLeftIf() {
         Either<Integer, String> eitherRightMatch = Either.right("hello");
         var converted = eitherRightMatch.toLeftIf(not(String::isEmpty), s -> 1);
-        assertTrue(converted.isLeft());
-        assertEquals(1, converted.expectLeft());
+        assertEquals(1, assertLeft(converted));
 
         Either<Integer, String> eitherRightNoMatch = Either.right("");
         var notConverted = eitherRightNoMatch.toLeftIf(not(String::isEmpty), s -> 1);
-        assertTrue(notConverted.isRight());
-        assertEquals("", notConverted.expectRight());
+        assertEquals("", assertRight(notConverted));
 
         Either<Integer, String> eitherLeft = Either.left(42);
         var leftStayed = eitherLeft.toLeftIf(not(String::isEmpty), s -> 1);
-        assertTrue(leftStayed.isLeft());
-        assertEquals(42, leftStayed.expectLeft());
+        assertEquals(42, assertLeft(leftStayed));
     }
 
     @Test
@@ -198,13 +194,11 @@ class EitherTest {
     void testSwap() {
         Either<Integer, String> eitherLeft = Either.left(42);
         var swappedLeft = eitherLeft.swap();
-        assertTrue(swappedLeft.isRight());
-        assertEquals(42, swappedLeft.expectRight());
+        assertEquals(42, assertRight(swappedLeft));
 
         Either<Integer, String> eitherRight = Either.right("hello");
         var swappedRight = eitherRight.swap();
-        assertTrue(swappedRight.isLeft());
-        assertEquals("hello", swappedRight.expectLeft());
+        assertEquals("hello", assertLeft(swappedRight));
     }
 
     @Test
@@ -233,12 +227,14 @@ class EitherTest {
     }
 
     @Test
-    @DisplayName("expectLeft/expectRight throw when variant is wrong")
+    @DisplayName("expectLeft/expectRight return on matching variant and throw when variant is wrong")
     void testUnsafeExpects() {
         Either<Integer, String> eitherRight = Either.right("hello");
+        assertEquals("hello", eitherRight.expectRight());
         assertThrows(IllegalStateException.class, eitherRight::expectLeft);
 
         Either<Integer, String> eitherLeft = Either.left(42);
+        assertEquals(42, eitherLeft.expectLeft());
         assertThrows(IllegalStateException.class, eitherLeft::expectRight);
     }
 }

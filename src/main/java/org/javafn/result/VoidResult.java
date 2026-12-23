@@ -76,21 +76,14 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
     }
 
     /**
-     * Unsafe operation, only safe in a branch opposite a test against err
-     * or inside a branch that checked {@link #isOk()}.
-     * Access the singular ok value or throw an exception.
-     * <pre>{@code
-     * final VoidResult res = ...;
-     * if (res instanceof Err e) {
-     *     return e.into();
-     * }
-     * final Unit value = res.expectOk();
-     * }</pre>
-     * Note that the ok value of a void result is fairly useless.  This method is included for
-     * compatibility with the other result types.
+     * Access the singular ok value or throw an exception if this VoidResult is not an Ok.
+     *
      * @return the ok value in this VoidResult
      * @throws IllegalStateException if this VoidResult is not actually an Ok
+     * @deprecated Use pattern matching ({@code instanceof VoidResult.Err}), {@link ResultFold},
+     *     or {@code ResultAssertions.assertOk(...)} in tests.
      */
+    @Deprecated(forRemoval = true)
     default @NonNull Unit expectOk() {
         throw new IllegalStateException("Expected VoidResult to be an Ok instance, but it was not");
     }
@@ -243,6 +236,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
 
         @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
+        @Deprecated(forRemoval = true)
         @Override public @NonNull AnyError expectErr() { return value; }
 
         @Override public @NonNull Optional<AnyError> optErr() { return Optional.of(value); }
@@ -300,7 +294,9 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         INSTANCE ;
         @Override public boolean isOk() { return true; }
 
+        @Deprecated(forRemoval = true)
         @Override public @NotNull Unit expectOk() { return Unit.NIL; }
+        @Deprecated(forRemoval = true)
         @Override public @NotNull Unit expectObj() { return Unit.NIL; }
 
         @Override public <Q> @NonNull Result<Q> map(@NonNull final Function<AnyError, AnyError> fnErr, @NonNull final Supplier<Q> fnOk) {

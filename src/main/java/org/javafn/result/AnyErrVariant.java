@@ -35,14 +35,16 @@ public interface AnyErrVariant {
     /**
      * Coerce the OK type to a new type and return this otherwise unmodified.
      * This function is only defined for Err variants.
-     * You should obtain an Err by doing an instanceof check
+     * You should obtain an Err by doing an instanceof check:
      * <pre>{@code
      * public Result<Foo> demoFunction() {
-     *     final Result<Bar> res = someOperation();
-     *     if (res instanceof Err<?> e) {
-     *         return e.into();
+     *     final Bar bar; {
+     *         final Result<Bar> res = someOperation();
+     *         if (res instanceof Err<Bar> e) return e.into();
+     *         else if (res instanceof Ok<Bar> o) bar = o.value();
+     *         else throw Expect.exhaustiveMatchOnSealedType(Result.class);
      *     }
-     *     final Bar bar = res.expectOk();
+     *     ...
      * }
      * }</pre>
      * For primitive result types, convert into a Result with the required type

@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class LongResultBatchTest {
 
@@ -150,8 +152,7 @@ class LongResultBatchTest {
         var batch = LongResultBatch.of(LongResult.ok(1L), LongResult.ok(2L));
         var folded = batch.fold();
 
-        assertTrue(folded.isOk());
-        assertArrayEquals(new long[]{1L, 2L}, folded.expectOk());
+        assertArrayEquals(new long[]{1L, 2L}, assertOk(folded));
     }
 
     @Test
@@ -160,8 +161,7 @@ class LongResultBatchTest {
         var batch = LongResultBatch.of(LongResult.err("err1"), LongResult.err("err2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isErr());
-        assertEquals("err1\nerr2", folded.expectErr().message());
+        assertEquals("err1\nerr2", assertErr(folded).message());
     }
 
     @Test
@@ -170,8 +170,7 @@ class LongResultBatchTest {
         var batch = LongResultBatch.of(LongResult.ok(1L), LongResult.err("err2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isErr());
-        assertEquals("err2", folded.expectErr().message());
+        assertEquals("err2", assertErr(folded).message());
     }
 
     @Test

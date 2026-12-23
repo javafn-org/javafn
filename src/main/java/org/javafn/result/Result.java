@@ -37,21 +37,24 @@ import java.util.stream.Collector;
  * This class is heavily inspired by Rust's Result type
  * <a href="https://doc.rust-lang.org/std/result/">https://doc.rust-lang.org/std/result/</a>.
  * One notable limitation is the lack of the {@code ?} operator.  There's nothing we can do about that.
- * The preferred pattern is to fluently chain operations on the result, however there are times when
- * an escape hatch is absolutely necessary.  Our preferred pattern is this:
+ * The preferred pattern is to fluently chain operations on the result (or combine multiple
+ * independent results with {@link ResultFold}), however there are times when
+ * an escape hatch is necessary.  Our preferred pattern is this:
  * <pre>{@code
  * public Result<FinalType> testIt() {
  *     final IntermediateType i; {
  *         final Result<IntermediateType> res = doCompute();
- *         if (res instanceof Err<?> e) return res.into();
- *         i = res.expectOk();
+ *         if (res instanceof Err<IntermediateType> e) return e.into();
+ *         else if (res instanceof Ok<IntermediateType> o) i = o.value();
+ *         else throw Expect.exhaustiveMatchOnSealedType(Result.class);
  *     }
  *     return ok(i.doFinalStep());
  * }
  * }</pre>
  * Notice that the result variable is contained within a scope block.  This is not required,
  * but it keeps scope clean.  The variable of interest is defined outside of the block and assigned
- * at the end of the block.  The error is handled with a return and the ok is handled with an assignment.
+ * inside the {@code Ok} branch, while the {@code Err} branch returns early and the {@code else} branch
+ * satisfies Java 17's definite-assignment check on the sealed type.
  *
  * @param <OK>  the type of value stored if this is an ok
  * @see Result.Err
@@ -130,19 +133,15 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
     }
 
     /**
-     * Unsafe operation, only safe in a branch opposite a test against err
-     * or inside a branch that checked {@link #isOk()}.
-     * Access the ok value or throw an exception.
-     * <pre>{@code
-     * final Result<String> res = ...;
-     * if (res instanceof Err<?> e) {
-     *     return e.into();
-     * }
-     * final String value = res.expectOk();
-     * }</pre>
+     * Access the ok value or throw an exception if this result is not an Ok.
+     *
      * @return the ok value in this Result
      * @throws IllegalStateException if this Result is not actually an Ok
+     * @deprecated Use exhaustive pattern matching ({@code instanceof Ok} / {@code instanceof Err}
+     *     with {@link Expect#exhaustiveMatchOnSealedType(Class)}), {@link ResultFold},
+     *     {@link Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
      */
+    @Deprecated(forRemoval = true)
     default @NonNull OK expectOk() {
         throw new IllegalStateException("Expected Result to be an Ok instance, but it was not");
     }
@@ -339,6 +338,7 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
 
         @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
+        @Deprecated(forRemoval = true)
         @Override public @NonNull AnyError expectErr() { return value; }
 
         @Override public @NonNull Optional<AnyError> optErr() { return Optional.of(value); }
@@ -395,37 +395,29 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
 
     /**
      * A Result implementation that wraps an ok value, obtained by calling {@link Result#ok(Object)}.
-     * To access {@link Ok#value}, You should obtain an Ok by doing an instanceof check
+     * To access {@link Ok#value}, obtain an {@code Ok} by pattern matching with {@code instanceof}:
      * <pre>{@code
      * final Result<Foo> res = ...;
      * if (res instanceof Ok<Foo> o) {
      *     final Foo value = o.value();
      * }
      * }</pre>
-     * Note that this is safer than {@link Result#expectOk()} because that method throws an unchecked exception
-     * if the result type is not an Ok while this method guarantees the type is Ok.  In most cases though,
-     * you will use this pattern on the error case, typically returning {@link Err#into()}, and then calling
-     * {@link Result#expectOk()} because Java 17 does not have exhaustive if statements and therefore can't
-     * recognize the following doesn't need an else branch:
+     * When assigning an outer {@code final} variable in Java 17 (which lacks exhaustive {@code if}
+     * analysis on sealed types), close the chain with {@link Expect#exhaustiveMatchOnSealedType(Class)}:
      * <pre>{@code
-     * final Foo value;
-     * {
+     * final Foo value; {
      *     final Result<Foo> res = ...;
-     *     if (res instanceof Err<Foo> asErr) {
-     *          return asErr.into();
-     *     } else if (res instanceof Ok<Foo> asOk) {
-     *         value = asOk.value();
-     *     }
-     *     // Compile error, value may be undefined.
+     *     if (res instanceof Err<Foo> asErr) return asErr.into();
+     *     else if (res instanceof Ok<Foo> asOk) value = asOk.value();
+     *     else throw Expect.exhaustiveMatchOnSealedType(Result.class);
      * }
      * }</pre>
-     * This has been resolved in later versions of java.  We will likely remove the {@link Result#expectOk()}
-     * methods when our minimum supported version can utilize the exhaustive test of the sealed type.
      */
     record Ok<OK>(@NonNull OK value) implements Result<OK> {
 
         @Override public boolean isOk() { return true; }
 
+        @Deprecated(forRemoval = true)
         @Override public @NonNull OK expectOk() { return value; }
 
         @Override public @NonNull Optional<OK> opt() { return Optional.of(value); }

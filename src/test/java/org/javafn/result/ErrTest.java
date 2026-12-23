@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class ErrTest {
 
@@ -12,8 +14,7 @@ class ErrTest {
     void testMap() {
         var res = Result.<String>err("fail");
         var mapped = res.map(v -> "success");
-        assertTrue(mapped.isErr());
-        assertEquals("fail", mapped.expectErr().message());
+        assertEquals("fail", assertErr(mapped).message());
         // Since into() is called, it's a new Err object but with same value
         assertNotSame(res, mapped); 
     }
@@ -23,8 +24,7 @@ class ErrTest {
     void testFlatMap() {
         var res = Result.<String>err("fail");
         var flatMapped = res.flatMap(v -> Result.ok("success"));
-        assertTrue(flatMapped.isErr());
-        assertEquals("fail", flatMapped.expectErr().message());
+        assertEquals("fail", assertErr(flatMapped).message());
         assertNotSame(res, flatMapped);
     }
 
@@ -33,8 +33,7 @@ class ErrTest {
     void testMapErr() {
         var res = Result.<String>err("fail");
         var mapped = res.mapErr(e -> AnyError.from("mapped error"));
-        assertTrue(mapped.isErr());
-        assertEquals("mapped error", mapped.expectErr().message());
+        assertEquals("mapped error", assertErr(mapped).message());
     }
 
     @Test
@@ -42,8 +41,7 @@ class ErrTest {
     void testFlatRecover() {
         var res = Result.<String>err("fail");
         var recovered = res.flatRecover(e -> Result.ok("recovered"));
-        assertTrue(recovered.isOk());
-        assertEquals("recovered", recovered.expectOk());
+        assertEquals("recovered", assertOk(recovered));
     }
 
     @Test
@@ -51,8 +49,7 @@ class ErrTest {
     void testFlatRecoverToErr() {
         var res = Result.<String>err("fail");
         var recovered = res.flatRecover(e -> Result.err("still failing"));
-        assertTrue(recovered.isErr());
-        assertEquals("still failing", recovered.expectErr().message());
+        assertEquals("still failing", assertErr(recovered).message());
     }
 
     @Test
@@ -79,8 +76,7 @@ class ErrTest {
     void testRecoverIf() {
         var res = Result.<String>err("fail");
         var recovered = res.recoverIf(e -> e.message().contains("fail"), e -> "recovered");
-        assertTrue(recovered.isOk());
-        assertEquals("recovered", recovered.expectOk());
+        assertEquals("recovered", assertOk(recovered));
 
         var notRecovered = res.recoverIf(e -> e.message().contains("success"), e -> "recovered");
         assertSame(res, notRecovered);
@@ -121,8 +117,7 @@ class ErrTest {
         var res = Result.<String>err("fail").res();
         if (res instanceof Result.Err<String> asErr) {
             Result<Number> coerced = asErr.into();
-            assertTrue(coerced.isErr());
-            assertEquals("fail", coerced.expectErr().message());
+            assertEquals("fail", assertErr(coerced).message());
         } else {
             fail();
         }
@@ -133,13 +128,10 @@ class ErrTest {
     void testIntoSpecialized() {
         var res = new Result.Err<String>(AnyError.from("fail"));
         
-        assertTrue(res.intoInt().isErr());
-        assertEquals("fail", res.intoInt().expectErr().message());
+        assertEquals("fail", assertErr(res.intoInt()).message());
 
-        assertTrue(res.intoLong().isErr());
-        assertEquals("fail", res.intoLong().expectErr().message());
+        assertEquals("fail", assertErr(res.intoLong()).message());
 
-        assertTrue(res.intoDouble().isErr());
-        assertEquals("fail", res.intoDouble().expectErr().message());
+        assertEquals("fail", assertErr(res.intoDouble()).message());
     }
 }

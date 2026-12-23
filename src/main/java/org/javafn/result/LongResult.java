@@ -73,19 +73,15 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
     }
 
     /**
-     * Unsafe operation, only safe in a branch opposite a test against err
-     * or inside a branch that checked {@link #isOk()}.
-     * Access the ok value or throw an exception.
-     * <pre>{@code
-     * final LongResult res = ...;
-     * if (res instanceof Err e) {
-     *     return e.into();
-     * }
-     * final long v = o.value();
-     * }</pre>
+     * Access the ok value or throw an exception if this result is not an Ok.
+     *
      * @return the ok value in this Result
      * @throws IllegalStateException if this Result is not actually an Ok
+     * @deprecated Use exhaustive pattern matching ({@code instanceof LongResult.Ok} / {@code instanceof LongResult.Err}
+     *     with {@link org.javafn.utils.Expect#exhaustiveMatchOnSealedType(Class)}), {@link ResultFold},
+     *     {@link Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
      */
+    @Deprecated(forRemoval = true)
     default long expectOk() {
         throw new IllegalStateException("Expected LongResult to be an Ok instance, but it was not");
     }
@@ -255,6 +251,7 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
 
         @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
+        @Deprecated(forRemoval = true)
         @Override public @NotNull AnyError expectErr() { return value; }
 
         @Override public @NotNull Optional<AnyError> optErr() { return Optional.ofNullable(value); }
@@ -308,40 +305,34 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
     }
 
     /**
-     * An LongResult implementation that wraps an ok value, obtained by calling {@link LongResult#ok(long)}.
-     * To access {@link Ok#value}, You should obtain an Ok by doing an instanceof check
+     * A LongResult implementation that wraps an ok value, obtained by calling {@link LongResult#ok(long)}.
+     * To access {@link Ok#value}, obtain an {@code Ok} by pattern matching with {@code instanceof}:
      * <pre>{@code
      * final LongResult res = ...;
-     * if (res instanceof Ok o) {
+     * if (res instanceof LongResult.Ok o) {
      *     final long value = o.value();
      * }
      * }</pre>
-     * Note that this is safer than {@link LongResult#expectOk()} because that method throws an unchecked exception
-     * if the result type is not an Ok while this method guarantees the type is Ok.  In most cases though,
-     * you will use this pattern on the error case, typically returning res directly, and then calling
-     * {@link LongResult#expectOk()} because Java 17 does not have exhaustive if statements and therefore can't
-     * recognize the following doesn't need an else branch:
+     * When assigning an outer {@code final} variable in Java 17 (which lacks exhaustive {@code if}
+     * analysis on sealed types), close the chain with {@link org.javafn.utils.Expect#exhaustiveMatchOnSealedType(Class)}:
      * <pre>{@code
-     * final long value;
-     * {
+     * final long value; {
      *     final LongResult res = ...;
-     *     if (res instanceof Err e) {
-     *          return e;
-     *     } else if (res instanceof Ok o) {
-     *         value = o.value();
-     *     }
-     *     // Compile error, value may be undefined.
+     *     if (res instanceof LongResult.Err e) return e;
+     *     else if (res instanceof LongResult.Ok o) value = o.value();
+     *     else throw Expect.exhaustiveMatchOnSealedType(LongResult.class);
      * }
      * }</pre>
-     * This has been resolved in later versions of java.  We will likely remove the {@link LongResult#expectOk()}
-     * methods when our minimum supported version can utilize the exhaustive test of the sealed type.
      */
     record Ok(long value) implements LongResult {
 
         @Override public boolean isOk() { return true; }
 
+        @Deprecated(forRemoval = true)
         @Override public long expectLong() { return value; }
+        @Deprecated(forRemoval = true)
         @Override public long expectOk() { return value; }
+        @Deprecated(forRemoval = true)
         @Override public @NonNull Long expectObj() { return value; }
 
         @Override public OptionalLong opt() { return OptionalLong.of(value); }

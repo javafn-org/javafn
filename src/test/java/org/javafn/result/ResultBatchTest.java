@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 class ResultBatchTest {
 
@@ -135,8 +137,7 @@ class ResultBatchTest {
         var batch = ResultBatch.of(Result.ok("ok1"), Result.ok("ok2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isOk());
-        assertEquals(List.of("ok1", "ok2"), folded.expectOk());
+        assertEquals(List.of("ok1", "ok2"), assertOk(folded));
     }
 
     @Test
@@ -145,8 +146,7 @@ class ResultBatchTest {
         var batch = ResultBatch.of(Result.err("err1"), Result.<String>err("err2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isErr());
-        assertEquals("err1\nerr2", folded.expectErr().message());
+        assertEquals("err1\nerr2", assertErr(folded).message());
     }
 
     @Test
@@ -155,8 +155,7 @@ class ResultBatchTest {
         var batch = ResultBatch.of(Result.ok("ok1"), Result.err("err2"));
         var folded = batch.fold();
 
-        assertTrue(folded.isErr());
-        assertEquals("err2", folded.expectErr().message());
+        assertEquals("err2", assertErr(folded).message());
     }
 
     @Test

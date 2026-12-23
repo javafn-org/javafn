@@ -11,6 +11,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.javafn.result.ResultAssertions.assertErr;
+import static org.javafn.result.ResultAssertions.assertOk;
 
 /**
  * Tests the {@link AnyResult} interface across every backing implementation
@@ -197,8 +199,7 @@ class AnyResultTest {
     void boxedOkForOk(AnyResult<?, ?> res) {
         Result<?> boxed = res.boxed();
         assertInstanceOf(Result.class, boxed);
-        assertTrue(boxed.isOk());
-        assertFalse(boxed.isErr());
+        assertOk(boxed);
     }
 
     @ParameterizedTest
@@ -207,9 +208,7 @@ class AnyResultTest {
     void boxedErrForErr(AnyResult<?, ?> res) {
         Result<?> boxed = res.boxed();
         assertInstanceOf(Result.class, boxed);
-        assertTrue(boxed.isErr());
-        assertFalse(boxed.isOk());
-        assertEquals(ERR, boxed.expectErr());
+        assertEquals(ERR, assertErr(boxed));
     }
 
     // -----------------------------------------------------------------------
@@ -224,7 +223,6 @@ class AnyResultTest {
     void mapErrReturnsThisForOk(AnyResult<?, ?> res) {
         AnyResult<?, ?> mapped = res.mapErr(MAP_ERR);
         assertSame(res, mapped);
-        assertTrue(mapped.isOk());
     }
 
     @ParameterizedTest
@@ -233,8 +231,7 @@ class AnyResultTest {
     void mapErrMapsErrorForErr(AnyResult<?, ?> res) {
         AnyResult<?, ?> mapped = res.mapErr(MAP_ERR);
         assertNotSame(res, mapped);
-        assertTrue(mapped.isErr());
-        assertEquals(MAPPED_ERR, mapped.expectErr());
+        assertEquals(MAPPED_ERR, assertErr(mapped));
     }
 
     // -----------------------------------------------------------------------

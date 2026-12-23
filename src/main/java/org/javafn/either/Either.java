@@ -47,24 +47,11 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 	 *     final LType value = left.value();
 	 * }
 	 * }</pre>
-	 * You may be inclined to cast your either and pass it to this method, for example
-	 * <pre>{@code
-	 * final Either<LType, RType> either = ...;
-	 * if (either.isLeft()) {
-	 *     final Left<LType, RType> left = either.as((Left<?, ?>) either);
-	 *     final LType value = left.value();
-	 * }
-	 * }</pre>
-	 * This is syntactically legal, but there are easier ways to do this.
-	 * <pre>{@code
-	 * final Either<LType, RType> either = ...;
-	 * if (either.isLeft()) {
-	 *     final LType value = either.expectLeft();
-	 * }
-	 * }</pre>
-	 * You should never use the cast approach and treat its legality as an oddity.
-	 * This is the only safe way to obtain a Left object from an either, which defines several additional
-	 * methods that can not be safely implemented on an either.
+	 * When the type arguments are known at the call site, you can also pattern-match directly
+	 * with {@code if (either instanceof Left<LType, RType> left)} and call {@code left.value()}
+	 * without needing {@code as(...)}.
+	 * You should never cast an {@code Either} directly to pass to this method; always pass the
+	 * pattern variable bound by {@code instanceof}.
 	 * @param thiz the same object this method is being called on after performing a pattern match
 	 * @return this with the type parameters restored
 	 * @throws IllegalArgumentException if the parameter is anything except the method receiver
@@ -79,29 +66,16 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 	 * After performing an instanceof check, turn this Either into a concrete Right type.
 	 * <pre>{@code
 	 * final Either<LType, RType> either = ...;
-	 * if (either instanceof Right<?, ?> o) {
-	 *     final Right<LType, String> right = either.as(o);
-	 *     final String value = right.value();
+	 * if (either instanceof Right<?, ?> r) {
+	 *     final Right<LType, RType> right = either.as(r);
+	 *     final RType value = right.value();
 	 * }
 	 * }</pre>
-	 * You may be inclined to cast your either and pass it to this method, for example
-	 * <pre>{@code
-	 * final Either<LType, RType> either = ...;
-	 * if (either.isRight()) {
-	 *     final Right<LType, String> right = either.as((Right<?, ?>) either);
-	 *     final String value = right.value();
-	 * }
-	 * }</pre>
-	 * This is syntactically legal, but there are easier ways to do this.
-	 * <pre>{@code
-	 * final Either<LType, RType> either = ...;
-	 * if (either.isRight()) {
-	 *     final String value = either.expectRight();
-	 * }
-	 * }</pre>
-	 * You should never use the cast approach and treat its legality as an oddity.
-	 * This is the only safe way to obtain a Right object from an either, which defines several additional
-	 * methods that can not be safely implemented on an either.
+	 * When the type arguments are known at the call site, you can also pattern-match directly
+	 * with {@code if (either instanceof Right<LType, RType> right)} and call {@code right.value()}
+	 * without needing {@code as(...)}.
+	 * You should never cast an {@code Either} directly to pass to this method; always pass the
+	 * pattern variable bound by {@code instanceof}.
 	 * @param thiz the same object this method is being called on after performing a pattern match
 	 * @return this with the type parameters restored
 	 * @throws IllegalArgumentException if the parameter is anything except the method receiver
@@ -127,36 +101,29 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 	default boolean isRight() { return false; }
 
 	/**
-	 * Unsafe operation, only safe in a branch opposite a test against right.
-	 * Access the left value or throw an exception.
-	 * <pre>{@code
-	 * final Either<LType, RType> either = ...;
-	 * if (either instanceof Right<?,?> o) {
-	 *     ... // do something with right
-	 * } else {
-	 *     LType e = either.expectLeft();
-	 * }
-	 * }</pre>
+	 * Unsafe operation that accesses the left value or throws an exception if this is a {@link Right}.
+	 *
+	 * @deprecated Unsafe runtime unwrap; scheduled for removal. Use {@link #reduce(Function, Function)},
+	 * {@link #use(Consumer, Consumer)}, {@link #optLeft()}, or exhaustive pattern matching on
+	 * {@link Left}/{@link Right} instead. In unit tests, use {@code org.javafn.either.EitherAssertions#assertLeft}.
 	 * @return the left value in this Either
 	 * @throws IllegalStateException if this Either is not actually a Left
 	 */
+	@Deprecated(forRemoval = true)
 	default L expectLeft() {
 		throw new IllegalStateException("Expected Either to be a Left instance, but it was not");
 	}
 
 	/**
-	 * Unsafe operation, only safe in a branch opposite a test against left.
-	 * Access the right value or throw an exception.
-	 * <pre>{@code
-	 * final Either<LType, RType> either = ...;
-	 * if (either instanceof Left<?,?> e) {
-	 *     return either.as(e).into();
-	 * }
-	 * final String value = either.expectRight();
-	 * }</pre>
+	 * Unsafe operation that accesses the right value or throws an exception if this is a {@link Left}.
+	 *
+	 * @deprecated Unsafe runtime unwrap; scheduled for removal. Use {@link #reduce(Function, Function)},
+	 * {@link #use(Consumer, Consumer)}, {@link #optRight()}, or exhaustive pattern matching on
+	 * {@link Left}/{@link Right} instead. In unit tests, use {@code org.javafn.either.EitherAssertions#assertRight}.
 	 * @return the right value in this Either
 	 * @throws IllegalStateException if this Either is not actually a Right
 	 */
+	@Deprecated(forRemoval = true)
 	default R expectRight() {
 		throw new IllegalStateException("Expected Either to be a Right instance, but it was not");
 	}
@@ -205,8 +172,9 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 
 	/**
 	 * Apply the supplied predicate to the wrapped left value or return true if this is a right.
-	 * Semantically, {@code return (this instanceof Right || fn.test(left))}
-	 * If you want {@code &&} semantics, use {@link #isLeft()}
+	 * Semantically, {@code return (this instanceof Right || fn.test(left))}.
+	 * If you want {@code &&} semantics, use {@code reduce(fn::test, r -> false)} or pattern matching
+	 * ({@code either instanceof Left<L, R> l && fn.test(l.value())}).
 	 * @param fn the predicate to apply to the left value
 	 * @return true if this is not a left or the result of applying the predicate to the left value
 	 */
@@ -216,8 +184,9 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 
 	/**
 	 * Apply the supplied predicate to the wrapped right value or return true if this is a left.
-	 * Semantically, {@code return (this instanceof Left || fn.test(right))}
-	 * If you want {@code &&} semantics, use {@link #isRight()}
+	 * Semantically, {@code return (this instanceof Left || fn.test(right))}.
+	 * If you want {@code &&} semantics, use {@code reduce(l -> false, fn::test)} or pattern matching
+	 * ({@code either instanceof Right<L, R> r && fn.test(r.value())}).
 	 * @param fn the predicate to apply to the right value
 	 * @return true if this is not a right or the result of applying the predicate to the right value
 	 */
@@ -304,6 +273,7 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 
 		public <Z> Either<L, Z> into() { return left(value); }
 
+		@Deprecated(forRemoval = true)
 		@Override public L expectLeft() { return value; }
 
 		@Override public Optional<L> optLeft() { return Optional.ofNullable(value); }
@@ -350,6 +320,7 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 
 		public <Z> Either<Z, R> into() { return right(value); }
 
+		@Deprecated(forRemoval = true)
 		@Override public R expectRight() { return value; }
 
 		@Override public Optional<R> optRight() { return Optional.ofNullable(value); }
