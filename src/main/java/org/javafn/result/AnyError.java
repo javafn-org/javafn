@@ -62,7 +62,7 @@ public sealed interface AnyError
 	 * Combine this error and {@code that} into an {@link ErrorList}, flattening adjacent peer
 	 * {@link ErrorList} instances.
 	 *
-	 * @deprecated Binary flattening join erases boundary structure. Prefer {@link #joined(AnyError, AnyError...)},
+	 * @deprecated Binary flattening join erases boundary structure. Prefer {@link #joined(AnyError...)},
 	 *             {@link #joined(Collection)}, {@link #joining()}, {@link ResultBatch}, or {@link ResultFold}.
 	 */
 	@Deprecated(forRemoval = true)

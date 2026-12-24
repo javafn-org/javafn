@@ -150,7 +150,7 @@ public final class ResultFold {
     /**
      * Seal this fold so no further results can be added, and return either {@link Result.Ok}
      * containing an {@link AllOk} proof token if every registered result succeeded, or
-     * {@link Result.Err} containing the single error (or {@link AnyError#joined(List)} of all errors).
+     * {@link Result.Err} containing the single error (or {@link AnyError#joined(java.util.Collection)} of all errors).
      *
      * @return {@code Result.ok(AllOk)} if all added results were ok, otherwise {@code Result.err(...)}
      */
