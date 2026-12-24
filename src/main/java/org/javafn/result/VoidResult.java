@@ -58,8 +58,22 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @param err the error value
      * @return a new {@link Err}
      */
-    static  @NonNull Err err(@NonNull final AnyError err) {
+    static @NonNull Err err(@NonNull final AnyError err) {
         return new Err(err);
+    }
+    /**
+     * Create a new {@link Err} wrapping an {@link AnyError} with a formatted context message.
+     *
+     * @param err the error value
+     * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+     * @param args optional format arguments
+     * @return a new {@link Err} wrapping {@code err} with context
+     */
+    static @NonNull Err err(
+            @NonNull final AnyError err,
+            @NonNull @PrintFormat final String contextFormat,
+            final Object... args) {
+        return new Err(err.withContext(contextFormat, args));
     }
     /**
      * Create a new {@link Err} from a formatted error message.
@@ -89,17 +103,19 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      */
     static <E extends Exception> @NonNull Err err(@NonNull final E e) {return new Err(AnyError.from(e));}
     /**
-     * Create a new {@link Err} wrapping an exception with optional context.
+     * Create a new {@link Err} wrapping an exception with a formatted context message.
      *
      * @param e the exception
-     * @param errorMessage optional context message
+     * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+     * @param args optional format arguments
      * @param <E> the exception type
-     * @return a new {@link Err}
-     * @deprecated Use {@code VoidResult.err(e).withContext(errorMessage)} instead.
+     * @return a new {@link Err} wrapping {@code e} with context
      */
-    @Deprecated(forRemoval = true)
-    static <E extends Exception> @NonNull Err err(@NonNull final E e, @Nullable final String errorMessage) {
-        return new Err(AnyError.from(e, errorMessage));
+    static <E extends Exception> @NonNull Err err(
+            @NonNull final E e,
+            @NonNull @PrintFormat final String contextFormat,
+            final Object... args) {
+        return new Err(AnyError.from(e, contextFormat, args));
     }
     /**
      * Create a new {@link Err} wrapping an enum value.
@@ -110,17 +126,19 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      */
     static <E extends Enum<E>> @NonNull Err err(@NonNull final E e) { return new Err(AnyError.from(e)); }
     /**
-     * Create a new {@link Err} wrapping an enum value with optional context.
+     * Create a new {@link Err} wrapping an enum value with a formatted context message.
      *
      * @param e the enum value
-     * @param errorMessage optional context message
+     * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+     * @param args optional format arguments
      * @param <E> the enum type
-     * @return a new {@link Err}
-     * @deprecated Use {@code VoidResult.err(e).withContext(errorMessage)} instead.
+     * @return a new {@link Err} wrapping {@code e} with context
      */
-    @Deprecated(forRemoval = true)
-    static <E extends Enum<E>> @NonNull Err err(@NonNull final E e, @Nullable final String errorMessage) {
-        return new Err(AnyError.from(e, errorMessage));
+    static <E extends Enum<E>> @NonNull Err err(
+            @NonNull final E e,
+            @NonNull @PrintFormat final String contextFormat,
+            final Object... args) {
+        return new Err(AnyError.from(e, contextFormat, args));
     }
     /**
      * Collect a stream of {@link VoidResult}s into a {@link VoidResultBatch}.
@@ -360,8 +378,8 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         @Override public @NonNull DoubleResult mapToDouble(@NonNull final DoubleSupplier fn) { return DoubleResult.err(value); }
         @Override public Result<Unit> boxed() { return Result.err(value); }
 
-        @Override public @NonNull VoidResult mapErr(@NonNull final Function<AnyError, AnyError> fn) { return err(fn.apply(value)); }
-        @Override public @NonNull VoidResult withContext(final @NonNull @PrintFormat String msgFormat, final Object... args) {
+        @Override public @NonNull Err mapErr(@NonNull final Function<AnyError, AnyError> fn) { return err(fn.apply(value)); }
+        @Override public @NonNull Err withContext(final @NonNull @PrintFormat String msgFormat, final Object... args) {
             return err(value.withContext(msgFormat, args));
         }
 

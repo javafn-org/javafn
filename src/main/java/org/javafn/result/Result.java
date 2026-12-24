@@ -113,6 +113,21 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         return new Err<>(err);
     }
     /**
+     * Create a new {@link Err} {@code Result} wrapping an {@link AnyError} with a formatted context message.
+     *
+     * @param err the error value
+     * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+     * @param args optional format arguments
+     * @param <OK> the ok value type
+     * @return a new {@link Err} wrapping {@code err} with context
+     */
+    static <OK> @NonNull Err<OK> err(
+            @NonNull final AnyError err,
+            @NonNull @PrintFormat final String contextFormat,
+            final Object... args) {
+        return new Err<>(err.withContext(contextFormat, args));
+    }
+    /**
      * Create a new {@link Err} {@code Result} from a formatted error message.
      *
      * @param errorMessage the format string (or plain message if {@code args} is empty)
@@ -143,18 +158,20 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
      */
     static <E extends Exception, OK> @NonNull Err<OK> err(@NonNull final E e) {return new Err<>(AnyError.from(e));}
     /**
-     * Create a new {@link Err} {@code Result} wrapping an exception with optional context.
+     * Create a new {@link Err} {@code Result} wrapping an exception with a formatted context message.
      *
      * @param e the exception
-     * @param errorMessage optional context message
+     * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+     * @param args optional format arguments
      * @param <E> the exception type
      * @param <OK> the ok value type
-     * @return a new {@link Err}
-     * @deprecated Use {@code Result.err(e).withContext(errorMessage)} instead.
+     * @return a new {@link Err} wrapping {@code e} with context
      */
-    @Deprecated(forRemoval = true)
-    static <E extends Exception, OK> @NonNull Err<OK> err(@NonNull final E e, @Nullable final String errorMessage) {
-        return new Err<>(AnyError.from(e, errorMessage));
+    static <E extends Exception, OK> @NonNull Err<OK> err(
+            @NonNull final E e,
+            @NonNull @PrintFormat final String contextFormat,
+            final Object... args) {
+        return new Err<>(AnyError.from(e, contextFormat, args));
     }
     /**
      * Create a new {@link Err} {@code Result} wrapping an enum value.
@@ -166,18 +183,20 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
      */
     static <E extends Enum<E>, OK> @NonNull Err<OK> err(@NonNull final E e) { return new Err<>(AnyError.from(e)); }
     /**
-     * Create a new {@link Err} {@code Result} wrapping an enum value with optional context.
+     * Create a new {@link Err} {@code Result} wrapping an enum value with a formatted context message.
      *
      * @param e the enum value
-     * @param errorMessage optional context message
+     * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+     * @param args optional format arguments
      * @param <E> the enum type
      * @param <OK> the ok value type
-     * @return a new {@link Err}
-     * @deprecated Use {@code Result.err(e).withContext(errorMessage)} instead.
+     * @return a new {@link Err} wrapping {@code e} with context
      */
-    @Deprecated(forRemoval = true)
-    static <E extends Enum<E>, OK> @NonNull Err<OK> err(@NonNull final E e, @Nullable final String errorMessage) {
-        return new Err<>(AnyError.from(e, errorMessage));
+    static <E extends Enum<E>, OK> @NonNull Err<OK> err(
+            @NonNull final E e,
+            @NonNull @PrintFormat final String contextFormat,
+            final Object... args) {
+        return new Err<>(AnyError.from(e, contextFormat, args));
     }
 
     /**
@@ -486,8 +505,8 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         @Override public @NonNull LongResult mapToLong(@NonNull final ToLongFunction<OK> fn) { return LongResult.err(value); }
         @Override public @NonNull DoubleResult mapToDouble(@NonNull final ToDoubleFunction<OK> fn) { return DoubleResult.err(value); }
 
-        @Override public @NonNull Result<OK> mapErr(@NonNull final Function<AnyError, AnyError> fn) { return err(fn.apply(value)); }
-        @Override public @NonNull Result<OK> withContext(final @NonNull @PrintFormat String msgFormat, final Object... args) {
+        @Override public @NonNull Err<OK> mapErr(@NonNull final Function<AnyError, AnyError> fn) { return err(fn.apply(value)); }
+        @Override public @NonNull Err<OK> withContext(final @NonNull @PrintFormat String msgFormat, final Object... args) {
             return err(value.withContext(msgFormat, args));
         }
 

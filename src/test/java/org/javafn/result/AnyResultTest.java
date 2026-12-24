@@ -318,4 +318,83 @@ class AnyResultTest {
             assertSame(unchecked, err.toRuntimeException());
         }
     }
+
+    // -----------------------------------------------------------------------
+    // Covariant Err.withContext / Err.mapErr & contextual err() factories
+    // -----------------------------------------------------------------------
+
+    enum SampleCode { NOT_FOUND }
+
+    @Test
+    @DisplayName("Err.withContext and Err.mapErr return covariant Err types supporting chaining into .into*() conversions")
+    void errCovariantWithContextAndMapErrChainInto() {
+        Result.Err<Integer> resErr = Result.err("root");
+        Result.Err<Integer> resCtx = resErr.withContext("step %d", 1);
+        Result<String> propagatedFromRes = resCtx.into();
+        assertEquals("step 1: root", assertErr(propagatedFromRes).message());
+
+        Result<String> mappedFromRes = resErr.mapErr(e -> e.withContext("mapped")).into();
+        assertEquals("mapped: root", assertErr(mappedFromRes).message());
+
+        // Chaining directly from Result.err(e).withContext(...).into() infers return target type
+        Result<String> directChain = Result.err("boom").withContext("ctx %s", "A").into();
+        assertEquals("ctx A: boom", assertErr(directChain).message());
+
+        IntResult.Err intErr = IntResult.err("root").withContext("int %d", 1);
+        assertEquals("int 1: root", assertErr(intErr.into()).message());
+        assertEquals("mapped: int 1: root", assertErr(intErr.mapErr(e -> e.withContext("mapped")).intoVoid()).message());
+
+        LongResult.Err longErr = LongResult.err("root").withContext("long %d", 2);
+        assertEquals("long 2: root", assertErr(longErr.into()).message());
+        assertEquals("mapped: long 2: root", assertErr(longErr.mapErr(e -> e.withContext("mapped")).intoInt()).message());
+
+        DoubleResult.Err dblErr = DoubleResult.err("root").withContext("dbl %d", 3);
+        assertEquals("dbl 3: root", assertErr(dblErr.into()).message());
+        assertEquals("mapped: dbl 3: root", assertErr(dblErr.mapErr(e -> e.withContext("mapped")).intoLong()).message());
+
+        VoidResult.Err voidErr = VoidResult.err("root").withContext("void %d", 4);
+        assertEquals("void 4: root", assertErr(voidErr.into()).message());
+        assertEquals("mapped: void 4: root", assertErr(voidErr.mapErr(e -> e.withContext("mapped")).intoDouble()).message());
+
+        // Through AnyErrVariant interface
+        AnyErrVariant variant = resErr;
+        Result<String> viaVariant = variant.withContext("via %s", "variant").into();
+        assertEquals("via variant: root", assertErr(viaVariant).message());
+        Result<String> mappedViaVariant = variant.mapErr(e -> e.withContext("m")).into();
+        assertEquals("m: root", assertErr(mappedViaVariant).message());
+    }
+
+    @Test
+    @DisplayName("contextual err() factories wrap AnyError, Exception, and Enum with formatted context across all Result types")
+    void contextualErrFactoriesAcrossAllResultTypes() {
+        var io = new java.io.IOException("disk");
+        var base = AnyError.from("leaf");
+
+        // Generic Result<String> infers target type directly without .into()
+        Result<String> rEx = Result.err(io, "reading '%s'", "a.txt");
+        Result<String> rEnum = Result.err(SampleCode.NOT_FOUND, "id %d", 7);
+        Result<String> rAny = Result.err(base, "outer %s", "ctx");
+        assertEquals("reading 'a.txt': IOException: disk", assertErr(rEx).message());
+        assertSame(io, assertErr(rEx).exception().orElseThrow().getCause());
+        assertEquals("id 7: NOT_FOUND", assertErr(rEnum).message());
+        assertEquals(java.util.Optional.of(SampleCode.NOT_FOUND), assertErr(rEnum).findEnum(SampleCode.class));
+        assertEquals("outer ctx: leaf", assertErr(rAny).message());
+
+        // Primitive & Void Result variants
+        assertEquals("reading 'a.txt': IOException: disk", assertErr(IntResult.err(io, "reading '%s'", "a.txt")).message());
+        assertEquals("id 7: NOT_FOUND", assertErr(IntResult.err(SampleCode.NOT_FOUND, "id %d", 7)).message());
+        assertEquals("outer ctx: leaf", assertErr(IntResult.err(base, "outer %s", "ctx")).message());
+
+        assertEquals("reading 'a.txt': IOException: disk", assertErr(LongResult.err(io, "reading '%s'", "a.txt")).message());
+        assertEquals("id 7: NOT_FOUND", assertErr(LongResult.err(SampleCode.NOT_FOUND, "id %d", 7)).message());
+        assertEquals("outer ctx: leaf", assertErr(LongResult.err(base, "outer %s", "ctx")).message());
+
+        assertEquals("reading 'a.txt': IOException: disk", assertErr(DoubleResult.err(io, "reading '%s'", "a.txt")).message());
+        assertEquals("id 7: NOT_FOUND", assertErr(DoubleResult.err(SampleCode.NOT_FOUND, "id %d", 7)).message());
+        assertEquals("outer ctx: leaf", assertErr(DoubleResult.err(base, "outer %s", "ctx")).message());
+
+        assertEquals("reading 'a.txt': IOException: disk", assertErr(VoidResult.err(io, "reading '%s'", "a.txt")).message());
+        assertEquals("id 7: NOT_FOUND", assertErr(VoidResult.err(SampleCode.NOT_FOUND, "id %d", 7)).message());
+        assertEquals("outer ctx: leaf", assertErr(VoidResult.err(base, "outer %s", "ctx")).message());
+    }
 }

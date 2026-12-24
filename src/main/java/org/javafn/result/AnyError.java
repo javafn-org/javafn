@@ -50,11 +50,11 @@ public sealed interface AnyError
 	/* ── Composition (Tree Building) ────────────────────────────────────────────── */
 
 	/**
-	 * Return a new {@code AnyError} wrapping this error with added context.
+	 * Return a new {@link ErrorWithContext} wrapping this error with added context.
 	 * When wrapping a leaf, renders inline as {@code "<context>: <message>"}.
 	 * When wrapping an {@link ErrorList}, renders as a header line followed by indented bulleted children.
 	 */
-	default @NonNull AnyError withContext(@NonNull @PrintFormat final String message, final Object... args) {
+	default @NonNull ErrorWithContext withContext(@NonNull @PrintFormat final String message, final Object... args) {
 		return new ErrorWithContext(formatMessage(message, args), this);
 	}
 
@@ -280,11 +280,21 @@ public sealed interface AnyError
 		return err(from(e));
 	}
 
-	@Deprecated(forRemoval = true)
-	static <O> @NonNull Result<O> fail(@NonNull final Exception e, @Nullable final String msgPrefix) {
-		return err(from(e, msgPrefix));
+	/**
+	 * Create a failed {@link Result} wrapping an {@link ExceptionError} with a formatted context message.
+	 *
+	 * @param e the exception to wrap
+	 * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+	 * @param args optional format arguments
+	 * @param <O> the success value type of the returned {@link Result}
+	 * @return a failed {@link Result}
+	 */
+	static <O> @NonNull Result<O> fail(
+			@NonNull final Exception e,
+			@NonNull @PrintFormat final String contextFormat,
+			final Object... args) {
+		return err(from(e, contextFormat, args));
 	}
-
 
 	/**
 	 * Create a failed {@link Result} wrapping an {@link EnumError}.
@@ -298,63 +308,94 @@ public sealed interface AnyError
 		return err(from(e));
 	}
 
-	@Deprecated(forRemoval = true)
-	static <E extends Enum<E>, O> @NonNull Result<O> fail(@NonNull final E e, @Nullable final String msgDetails) {
-		return err(from(e, msgDetails));
+	/**
+	 * Create a failed {@link Result} wrapping an {@link EnumError} with a formatted context message.
+	 *
+	 * @param e the enum constant representing the error
+	 * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+	 * @param args optional format arguments
+	 * @param <E> the enum type
+	 * @param <O> the success value type of the returned {@link Result}
+	 * @return a failed {@link Result}
+	 */
+	static <E extends Enum<E>, O> @NonNull Result<O> fail(
+			@NonNull final E e,
+			@NonNull @PrintFormat final String contextFormat,
+			final Object... args) {
+		return err(from(e, contextFormat, args));
 	}
 
-    /**
-     * Create a {@link StringError} from a message (and optional format arguments).
-     *
-     * @param errorMessage a {@link String#formatted(Object...)} format string
-     * @param args optional format arguments
-     * @return a new {@link StringError}
-     */
+	/**
+	 * Create a {@link StringError} from a message (and optional format arguments).
+	 *
+	 * @param errorMessage a {@link String#formatted(Object...)} format string
+	 * @param args optional format arguments
+	 * @return a new {@link StringError}
+	 */
 	static @NonNull StringError from(@NonNull @PrintFormat final String errorMessage, final Object... args) {
 		return new StringError(errorMessage, args);
 	}
 
-    /**
-     * Create an {@link ErrorList} from a list of string error messages.
-     *
-     * @param errorMessages the list of error messages
-     * @return a new {@link ErrorList}
-     */
+	/**
+	 * Create an {@link ErrorList} from a list of string error messages.
+	 *
+	 * @param errorMessages the list of error messages
+	 * @return a new {@link ErrorList}
+	 */
 	static @NonNull AnyError from(@NonNull final List<String> errorMessages) {
 		return joined(errorMessages.stream().map(AnyError::from).toList());
 	}
 
-    /**
-     * Create an {@link ExceptionError} from an exception.
-     *
-     * @param e the exception to wrap
-     * @return a new {@link ExceptionError}
-     */
+	/**
+	 * Create an {@link ExceptionError} from an exception.
+	 *
+	 * @param e the exception to wrap
+	 * @return a new {@link ExceptionError}
+	 */
 	static @NonNull ExceptionError from(@NonNull final Exception e) {
 		return new ExceptionError(e);
 	}
 
-	@Deprecated(forRemoval = true)
-	static @NonNull AnyError from(@NonNull final Exception e, @Nullable final String msgPrefix) {
-		final ExceptionError base = new ExceptionError(e);
-		return msgPrefix == null ? base : base.withContext(msgPrefix);
+	/**
+	 * Create an {@link ErrorWithContext} wrapping an {@link ExceptionError} with a formatted context message.
+	 *
+	 * @param e the exception to wrap
+	 * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+	 * @param args optional format arguments
+	 * @return a new {@link ErrorWithContext} wrapping {@code e}
+	 */
+	static @NonNull ErrorWithContext from(
+			@NonNull final Exception e,
+			@NonNull @PrintFormat final String contextFormat,
+			final Object... args) {
+		return new ExceptionError(e).withContext(contextFormat, args);
 	}
 
-    /**
-     * Create an {@link EnumError} from an enum constant.
-     *
-     * @param e the enum constant representing the error
-     * @param <E> the enum type
-     * @return a new {@link EnumError}
-     */
+	/**
+	 * Create an {@link EnumError} from an enum constant.
+	 *
+	 * @param e the enum constant representing the error
+	 * @param <E> the enum type
+	 * @return a new {@link EnumError}
+	 */
 	static <E extends Enum<E>> @NonNull EnumError<E> from(@NonNull final E e) {
 		return new EnumError<>(e);
 	}
 
-	@Deprecated(forRemoval = true)
-	static <E extends Enum<E>> @NonNull AnyError from(@NonNull final E e, @Nullable final String msgDetails) {
-		final EnumError<E> base = new EnumError<>(e);
-		return msgDetails == null ? base : base.withContext(msgDetails);
+	/**
+	 * Create an {@link ErrorWithContext} wrapping an {@link EnumError} with a formatted context message.
+	 *
+	 * @param e the enum constant representing the error
+	 * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+	 * @param args optional format arguments
+	 * @param <E> the enum type
+	 * @return a new {@link ErrorWithContext} wrapping {@code e}
+	 */
+	static <E extends Enum<E>> @NonNull ErrorWithContext from(
+			@NonNull final E e,
+			@NonNull @PrintFormat final String contextFormat,
+			final Object... args) {
+		return new EnumError<>(e).withContext(contextFormat, args);
 	}
 
 	/**

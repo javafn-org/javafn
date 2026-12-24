@@ -1,8 +1,10 @@
 package org.javafn.result;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
+import org.intellij.lang.annotations.PrintFormat;
 
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Any of the result implementations wrapping an error value,
@@ -30,6 +32,23 @@ public interface AnyErrVariant {
      * @return the error message
      */
     @NonNull String message();
+
+    /**
+     * Transform the wrapped {@link AnyError}, preserving the {@code Err} variant type.
+     *
+     * @param fn function to transform the wrapped error
+     * @return a new {@link AnyErrVariant} wrapping the transformed error
+     */
+    @NonNull AnyErrVariant mapErr(@NonNull Function<AnyError, AnyError> fn);
+
+    /**
+     * Wrap the underlying {@link AnyError} with a formatted context message, preserving the {@code Err} variant type.
+     *
+     * @param msgFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
+     * @param args optional format arguments
+     * @return a new {@link AnyErrVariant} wrapping the contextualized error
+     */
+    @NonNull AnyErrVariant withContext(@NonNull @PrintFormat String msgFormat, Object... args);
 
     /**
      * Pass through to the underlying {@link AnyError#exception()} function.

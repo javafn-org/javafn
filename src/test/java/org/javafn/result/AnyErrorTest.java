@@ -271,14 +271,28 @@ class AnyErrorTest {
     }
 
     @Test
-    @DisplayName("static fail factories create Result.Err instances")
-    void testStaticFail() {
+    @DisplayName("static from and fail factories support formatted context messages for exceptions and enums")
+    void testStaticFromAndFailWithContext() {
+        var ex = new IOException("io");
+        AnyError.ErrorWithContext exCtx = AnyError.from(ex, "reading '%s' (attempt %d)", "cfg.toml", 2);
+        assertEquals("reading 'cfg.toml' (attempt 2): IOException: io", exCtx.message());
+        assertSame(ex, exCtx.exception().orElseThrow().getCause());
+        assertThrows(NullPointerException.class, () -> AnyError.from(ex, null));
+
+        AnyError.ErrorWithContext enumCtx = AnyError.from(TestError.FILE_NOT_FOUND, "path '%s'", "/tmp/a");
+        assertEquals("path '/tmp/a': FILE_NOT_FOUND", enumCtx.message());
+        assertEquals(Optional.of(TestError.FILE_NOT_FOUND), enumCtx.findEnum(TestError.class));
+        assertThrows(NullPointerException.class, () -> AnyError.from(TestError.FILE_NOT_FOUND, null));
+
         assertEquals("msg", assertErr(AnyError.fail("msg")).message());
         assertEquals("code 500", assertErr(AnyError.fail("code %d", 500)).message());
         assertEquals("m1\nm2", assertErr(AnyError.fail(List.of("m1", "m2"))).message());
-        var ex = new IOException("io");
         assertSame(ex, assertErr(AnyError.fail(ex)).exception().orElseThrow());
+        assertEquals("reading 'cfg.toml': IOException: io",
+                assertErr(AnyError.fail(ex, "reading '%s'", "cfg.toml")).message());
         assertEquals("FILE_NOT_FOUND", assertErr(AnyError.fail(TestError.FILE_NOT_FOUND)).message());
+        assertEquals("path '/tmp/a': FILE_NOT_FOUND",
+                assertErr(AnyError.fail(TestError.FILE_NOT_FOUND, "path '%s'", "/tmp/a")).message());
     }
 
     @Test

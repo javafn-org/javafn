@@ -326,7 +326,7 @@ class AnyErrorExceptionTest {
 
     @Test
     @SuppressWarnings("removal")
-    @DisplayName("deprecated except(), exceptUnchecked(), and 2-arg from()/fail() delegate cleanly")
+    @DisplayName("deprecated except() and exceptUnchecked() delegate cleanly")
     void testDeprecatedCompatibility() {
         var checked = new IOException("disk");
         var errChecked = AnyError.from(checked);
@@ -338,18 +338,5 @@ class AnyErrorExceptionTest {
         var strErr = AnyError.from("just a message");
         assertInstanceOf(AnyErrorException.class, strErr.except());
         assertInstanceOf(AnyErrorException.class, strErr.exceptUnchecked());
-
-        // Legacy 2-arg from(Exception, String) & fail(Exception, String)
-        var withPrefix = AnyError.from(checked, "reading file");
-        assertEquals("reading file: IOException: disk", withPrefix.message());
-        assertSame(checked, withPrefix.exception().orElseThrow().getCause());
-        assertInstanceOf(AnyError.ExceptionError.class, AnyError.from(checked, null));
-        assertEquals("reading file: IOException: disk", assertErr(AnyError.fail(checked, "reading file")).message());
-
-        // Legacy 2-arg from(Enum, String) & fail(Enum, String)
-        var withDetails = AnyError.from(Code.DENIED, "missing role");
-        assertEquals("missing role: DENIED", withDetails.message());
-        assertInstanceOf(AnyError.EnumError.class, AnyError.from(Code.DENIED, null));
-        assertEquals("missing role: DENIED", assertErr(AnyError.fail(Code.DENIED, "missing role")).message());
     }
 }
