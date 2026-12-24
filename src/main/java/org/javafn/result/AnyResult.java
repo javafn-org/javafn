@@ -8,6 +8,13 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+/**
+ * Common superinterface implemented by {@link Result}, {@link IntResult}, {@link LongResult},
+ * {@link DoubleResult}, and {@link VoidResult}.
+ *
+ * @param <OK> the boxed success value type (or {@link VoidResult.Unit} for {@link VoidResult})
+ * @param <THIS> the concrete self-type of the result implementation
+ */
 public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
 
     /**
@@ -29,18 +36,15 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
     default boolean isOk() { return false; }
 
     /**
-     * Similar to {@code AnyResult#isOk}, return true if this is an ok variant, false otherwise,
+     * Similar to {@link #isOk()}, return {@code true} if this is an ok variant, {@code false} otherwise,
      * executing the side effect for the error case.
-     * This is useful for logging an error, then filtering it from a stream in a single step.
+     *
+     * @param fn consumer invoked with the {@link AnyError} if this is an error variant
+     * @return {@code true} if this is an ok variant, {@code false} otherwise
+     * @deprecated Use {@code mapMulti} with the companion {@code Oks.extractOr(Consumer)} extractor instead:
      * <pre>{@code
-     * somestreamofResults
-     *     .filter(res -> res.isOkOrPeek(err -> System.err.println(err.message()))
-     *     .map(Result::expectOk)...
-     * }</pre>
-     * Deprecated, use
-     * <pre>{@code
-     * somestreamofResults
-     *     .mapMulti(Oks.extractOr(err -> System.err.println(err.message())))
+     * someStreamOfResults
+     *     .mapMulti(Result.Oks.extractOr(err -> System.err.println(err.message())))
      *     ...
      * }</pre>
      */
@@ -69,8 +73,10 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
     default boolean isErr() { return false; }
 
     /**
-     * Get the non-null error value of this result wrapped in an optional, or an empty optional if this result
-     * is not an err or the wrapped err value is null.
+     * Get the non-null error value of this result wrapped in an {@link Optional}, or an empty {@link Optional}
+     * if this result is not an error variant.
+     *
+     * @return an {@link Optional} containing the {@link AnyError}, or {@link Optional#empty()} if this is ok
      */
     default @NonNull Optional<AnyError> optErr() { return Optional.empty(); }
 
@@ -131,12 +137,12 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
     THIS res();
 
     /**
-     * Convert this AnyResult into a {@link Result}.  If this is already a Result,
-     * it returns this unmodified.  Otherwise, if it is a primitive, return a Result
-     * with the primitive boxed.  Void results are special because they have no valid
-     * values (aside from null), and null is not a valid value for {@link Result#ok(Object)}.
-     * Therefore, {@link VoidResult} implements this interface using the {@link org.javafn.result.VoidResult.Unit}
-     * type defined within, which allows a single value {@link org.javafn.result.VoidResult.Unit#NIL}.
+     * Convert this {@code AnyResult} into a {@link Result}. If this is already a {@link Result},
+     * it returns this unmodified. Otherwise, if it is a primitive result, it returns a {@link Result}
+     * with the primitive boxed. {@link VoidResult} boxes to {@code Result<VoidResult.Unit>} using
+     * {@link VoidResult.Unit#NIL}, since {@code null} is not a valid value for {@link Result#ok(Object)}.
+     *
+     * @return this result as a boxed {@link Result}
      */
     Result<OK> boxed();
 
@@ -148,11 +154,21 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
     @NonNull THIS mapErr(@NonNull Function<AnyError, AnyError> fn);
 
     /**
-     * If this is an err, perform the equivalent of <pre>{@code res.mapErr(e -> e.withContext(msgFormat, args))}</pre>,
-     * and if not an err, return unmodified.
+     * If this is an err, perform the equivalent of {@code res.mapErr(e -> e.withContext(msgFormat, args))};
+     * if this is an ok, return this unmodified.
+     *
+     * @param msgFormat a {@link String#formatted(Object...)} format string describing the surrounding context
+     * @param args format arguments referenced by {@code msgFormat}
+     * @return a new error result with added context if this is an err, or this unmodified if this is an ok
      */
     @NonNull THIS withContext(@NonNull @PrintFormat String msgFormat, Object... args);
 
+    /**
+     * Pass this result to the supplied consumer for side effects and return this unmodified.
+     *
+     * @param fn the consumer to invoke with this result
+     * @return this, unmodified
+     */
     @NonNull THIS peek(@NonNull Consumer<THIS> fn);
 
     /**
@@ -163,7 +179,9 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * </strong>
      * In the most innocuous case, you're writing to a log.
      * In other cases, you could be modifying a collection, for example,
-     * Collecting a list of errors before filtering them from the pipeline.
+     * collecting a list of errors before filtering them from the pipeline.
+     *
+     * @param fn the consumer to apply to the wrapped error value
      * @return this, unmodified
      */
     @NonNull THIS ifErr(@NonNull Consumer<AnyError> fn);

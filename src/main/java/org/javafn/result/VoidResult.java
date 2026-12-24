@@ -37,39 +37,95 @@ import java.util.stream.Collector;
  * @see VoidResult.Ok
  */
 public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult> permits VoidResult.Err, VoidResult.Ok {
-    enum Unit { NIL }
+    /**
+     * Singleton placeholder type used when boxing a {@link VoidResult} into a {@link Result} via {@link #boxed()}.
+     */
+    enum Unit {
+        /** The single {@code Unit} value. */
+        NIL
+    }
 
     /**
-     * Create a new Result indicating success with no associated value.
+     * Return the singleton {@link Ok} indicating success with no associated value.
+     *
+     * @return {@link Ok#INSTANCE}
      */
     static @NonNull Ok ok() {return Ok.INSTANCE;}
 
-    /** Create a new Result wrapping an error value. */
+    /**
+     * Create a new {@link Err} wrapping an {@link AnyError}.
+     *
+     * @param err the error value
+     * @return a new {@link Err}
+     */
     static  @NonNull Err err(@NonNull final AnyError err) {
         return new Err(err);
     }
-    /** Create a new Result wrapping an error message. */
+    /**
+     * Create a new {@link Err} from a formatted error message.
+     *
+     * @param errorMessage the format string (or plain message if {@code args} is empty)
+     * @param args optional format arguments
+     * @return a new {@link Err}
+     */
     static @NonNull Err err(@NonNull @PrintFormat final String errorMessage, final Object... args) {
         return new Err(AnyError.from(errorMessage, args));
     }
-    /** Create a new Result wrapping a list of error messages. */
+    /**
+     * Create a new {@link Err} wrapping a list of error messages.
+     *
+     * @param errorMessages the error messages
+     * @return a new {@link Err}
+     */
     static  @NonNull Err err(@NonNull final List<String> errorMessages) {
         return new Err(AnyError.from(errorMessages));
     }
-    /** Create a new Result wrapping an exception. */
+    /**
+     * Create a new {@link Err} wrapping an exception.
+     *
+     * @param e the exception
+     * @param <E> the exception type
+     * @return a new {@link Err}
+     */
     static <E extends Exception> @NonNull Err err(@NonNull final E e) {return new Err(AnyError.from(e));}
+    /**
+     * Create a new {@link Err} wrapping an exception with optional context.
+     *
+     * @param e the exception
+     * @param errorMessage optional context message
+     * @param <E> the exception type
+     * @return a new {@link Err}
+     * @deprecated Use {@code VoidResult.err(e).withContext(errorMessage)} instead.
+     */
     @Deprecated(forRemoval = true)
     static <E extends Exception> @NonNull Err err(@NonNull final E e, @Nullable final String errorMessage) {
         return new Err(AnyError.from(e, errorMessage));
     }
+    /**
+     * Create a new {@link Err} wrapping an enum value.
+     *
+     * @param e the enum value
+     * @param <E> the enum type
+     * @return a new {@link Err}
+     */
     static <E extends Enum<E>> @NonNull Err err(@NonNull final E e) { return new Err(AnyError.from(e)); }
+    /**
+     * Create a new {@link Err} wrapping an enum value with optional context.
+     *
+     * @param e the enum value
+     * @param errorMessage optional context message
+     * @param <E> the enum type
+     * @return a new {@link Err}
+     * @deprecated Use {@code VoidResult.err(e).withContext(errorMessage)} instead.
+     */
     @Deprecated(forRemoval = true)
     static <E extends Enum<E>> @NonNull Err err(@NonNull final E e, @Nullable final String errorMessage) {
         return new Err(AnyError.from(e, errorMessage));
     }
     /**
-     * Collect a stream of {@link VoidResult}s into a {@link ResultBatch}.
-     * @return a collector that generates a ResultBatch
+     * Collect a stream of {@link VoidResult}s into a {@link VoidResultBatch}.
+     *
+     * @return a collector that produces a {@link VoidResultBatch}
      */
     static @NonNull Collector<VoidResult, ?, VoidResultBatch> batch() {
         return VoidResultBatch.collector();
@@ -113,8 +169,26 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @param <Z> the new ok type
      */
     <Z> @NonNull Result<Z> map(@NonNull Supplier<Z> fn);
+    /**
+     * Supply an unboxed {@code int} if this is an {@link Ok}, or propagate the error as an {@link IntResult.Err}.
+     *
+     * @param fn the supplier invoked if this is an {@link Ok}
+     * @return an {@link IntResult} containing the supplied value or the existing error
+     */
     @NonNull IntResult mapToInt(@NonNull IntSupplier fn);
+    /**
+     * Supply an unboxed {@code long} if this is an {@link Ok}, or propagate the error as a {@link LongResult.Err}.
+     *
+     * @param fn the supplier invoked if this is an {@link Ok}
+     * @return a {@link LongResult} containing the supplied value or the existing error
+     */
     @NonNull LongResult mapToLong(@NonNull LongSupplier fn);
+    /**
+     * Supply an unboxed {@code double} if this is an {@link Ok}, or propagate the error as a {@link DoubleResult.Err}.
+     *
+     * @param fn the supplier invoked if this is an {@link Ok}
+     * @return a {@link DoubleResult} containing the supplied value or the existing error
+     */
     @NonNull DoubleResult mapToDouble(@NonNull DoubleSupplier fn);
 
     /**
@@ -179,28 +253,52 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
     default @NonNull VoidResult failIf(@NonNull BooleanSupplier testFn, @NonNull Supplier<AnyError> mapFn) { return this; }
 
     /**
-     * Apply the supplied mapping function, which itself returns a Result, to this Result's err value if it is an err.
-     * If the mapping function returns an Err, return that err rather than an <pre>{@code Err<Err<o>,o>}</pre>.
-     * In other words, if the supplied mapping function would result in
-     * <pre>{@code
-     * Result<Result<Foo>, Foo> res2 = res1.mapOk(...);
-     * }</pre>
-     * this function "flattens" it to
-     * <pre>{@code
-     * Result<Foo> res2 = res1.flatRecover(...);
-     * }</pre>
-     * Comparable to {@link #flatMap(Supplier)}, except calling the function on the Err value and returning a flat Result.
-     * @param fn a function that returns a result with the same ok type as this Result
-     * @return this, if this Result is already an ok, otherwise, the result of applying the function to the err value
+     * Apply the supplied recovery function, which itself returns a {@link VoidResult}, to this result's err value
+     * if it is an {@link Err}.
+     * Comparable to {@link #flatMap(Supplier)}, except it operates on the {@link Err} value.
+     *
+     * @param fn a function returning a {@link VoidResult}
+     * @return {@code this} if this result is already an {@link Ok}, otherwise the result of applying {@code fn} to the err value
      */
     @NonNull
     VoidResult flatRecover(@NonNull Function<AnyError, VoidResult> fn);
 
+    /**
+     * Invoke {@code fn} if this is an {@link Ok}, returning its {@link VoidResult}, or propagate the error.
+     *
+     * @param fn the supplier invoked if this is an {@link Ok}
+     * @return the resulting {@link VoidResult}
+     */
     @NonNull VoidResult flatMap(@NonNull Supplier<VoidResult> fn);
+    /**
+     * Invoke {@code fn} if this is an {@link Ok}, returning its {@link Result}, or propagate the error.
+     *
+     * @param fn the supplier invoked if this is an {@link Ok}
+     * @param <NEWOK> the output ok type
+     * @return the resulting {@link Result}
+     */
     <NEWOK> @NonNull Result<NEWOK> flatMapToObj(@NonNull Supplier<Result<NEWOK>> fn);
 
+    /**
+     * Invoke {@code fn} if this is an {@link Ok}, returning its {@link IntResult}, or propagate the error.
+     *
+     * @param fn the supplier invoked if this is an {@link Ok}
+     * @return the resulting {@link IntResult}
+     */
     @NonNull IntResult flatMapToInt(@NonNull Supplier<IntResult> fn);
+    /**
+     * Invoke {@code fn} if this is an {@link Ok}, returning its {@link LongResult}, or propagate the error.
+     *
+     * @param fn the supplier invoked if this is an {@link Ok}
+     * @return the resulting {@link LongResult}
+     */
     @NonNull LongResult flatMapToLong(@NonNull Supplier<LongResult> fn);
+    /**
+     * Invoke {@code fn} if this is an {@link Ok}, returning its {@link DoubleResult}, or propagate the error.
+     *
+     * @param fn the supplier invoked if this is an {@link Ok}
+     * @return the resulting {@link DoubleResult}
+     */
     @NonNull DoubleResult flatMapToDouble(@NonNull Supplier<DoubleResult> fn);
 
     /**
@@ -219,20 +317,31 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      */
     void consume(Consumer<AnyError> fnErr, Runnable fnOk);
 
+    /**
+     * A {@link VoidResult} variant wrapping an {@link AnyError}, obtained via {@link VoidResult#err(AnyError)} and its overloads.
+     *
+     * @param value the wrapped {@link AnyError}
+     */
     record Err(@NonNull AnyError value) implements VoidResult, AnyErrVariant {
 
         @Override public boolean isErr() { return true; }
 
-        public @NonNull String message() { return value.message(); }
-        public @NonNull Exception except() { return value.except(); }
-        public @NonNull RuntimeException exceptUnchecked() { return value.exceptUnchecked(); }
+        @Override public @NonNull String message() { return value.message(); }
+        @Override public @NonNull Exception except() { return value.except(); }
+        @Override public @NonNull RuntimeException exceptUnchecked() { return value.exceptUnchecked(); }
+        /**
+         * Combine this error with {@code that} into a joined {@link AnyError}.
+         *
+         * @param that the error to append
+         * @return the combined {@link AnyError}
+         */
         public @NonNull AnyError join(final @NonNull AnyError that) { return value.join(that); }
 
-        public <Z> @NonNull Result.Err<Z> into() { return Result.err(value); }
-        public @NonNull IntResult.Err intoInt() { return IntResult.err(value); }
-        public @NonNull LongResult.Err intoLong() { return LongResult.err(value); }
-        public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
-        public @NonNull VoidResult.Err intoVoid() { return this; }
+        @Override public <Z> @NonNull Result.Err<Z> into() { return Result.err(value); }
+        @Override public @NonNull IntResult.Err intoInt() { return IntResult.err(value); }
+        @Override public @NonNull LongResult.Err intoLong() { return LongResult.err(value); }
+        @Override public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
+        @Override public @NonNull VoidResult.Err intoVoid() { return this; }
 
         @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
@@ -290,7 +399,11 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         }
     }
 
+    /**
+     * Singleton {@link VoidResult} variant representing success with no value, obtained via {@link VoidResult#ok()}.
+     */
     enum Ok implements VoidResult {
+        /** The singleton {@code Ok} instance. */
         INSTANCE ;
         @Override public boolean isOk() { return true; }
 
@@ -344,56 +457,92 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
     }
 
     /**
-     * Companion methods that return functions, for use in stream pipelines.
+     * Companion methods returning functions operating on the {@link Err} side of {@link VoidResult}, for use in stream pipelines.
      * <pre>{@code
      * someStream
-     *     .map(Errs.map(e -> fn(e))
-     *     .filter(Errs.filter(not(e -> e == null)))
-     *     .map(Errs.recoverIf(
-     *         e -> e instanceof NumberFormatException,
-     *         e -> -1)
+     *     .map(Errs.map(e -> fn(e)))
+     *     .filter(Errs.filter(e -> !e.message().isEmpty()))
+     *     .map(Errs.recoverIf(e -> e.message().contains("ignore")))
      *     .forEach(Errs.ifErr(System.out::println));
      * }</pre>
-     * Without these methods, the preceding would look like
-     * <pre>{@code
-     * someStream
-     *     .map(res -> res.mapErr(e -> fn(e)))
-     *     .filter(not(res -> res.filterErr(e -> e == null)))
-     *     .map(res -> res.recoverIf(
-     *         e -> e instanceof NumberFormatException,
-     *         e -> -1)
-     *     .forEach(res -> res.ifErr(System.out::println));
-     * }</pre>
-     * Namely, the text {@code res -> res} is repeated to the point of becoming noise.
      */
     final class Errs {
+        /**
+         * Return a function delegating to {@link VoidResult#mapErr(Function)}.
+         *
+         * @param fn the error mapping function
+         * @return a function applying {@code res.mapErr(fn)}
+         */
         public static  @NonNull Function<VoidResult, VoidResult> map(@NonNull final Function<AnyError, AnyError> fn) {
             return res -> res.mapErr(fn);
         }
 
+        /**
+         * Return a predicate delegating to {@link VoidResult#filterErr(Predicate)}.
+         *
+         * @param fn the error predicate
+         * @return a predicate testing {@code res.filterErr(fn)}
+         */
         public static  @NonNull Predicate<VoidResult> filter(@NonNull final Predicate<AnyError> fn) {
             return res -> res.filterErr(fn);
         }
+        /**
+         * Return a predicate delegating to {@link VoidResult#isErrAnd(Predicate)}.
+         *
+         * @param fn the error predicate
+         * @return a predicate testing {@code res.isErrAnd(fn)}
+         */
         public static  @NonNull Predicate<VoidResult> isErrAnd(@NonNull final Predicate<AnyError> fn) {
             return res -> res.isErrAnd(fn);
         }
 
+        /**
+         * Return a {@link BiConsumer} for {@link java.util.stream.Stream#mapMulti(BiConsumer)} that emits
+         * the {@link AnyError} of each {@link Err} and drops {@link Ok} elements.
+         *
+         * @return a {@code mapMulti} extractor for error values
+         */
         public static @NonNull BiConsumer<VoidResult, Consumer<AnyError>> extract() {
             return VoidResult::ifErr;
         }
+        /**
+         * Return a {@link BiConsumer} for {@link java.util.stream.Stream#mapMulti(BiConsumer)} that emits
+         * the {@link AnyError} of each {@link Err} and invokes {@code onOk} for each {@link Ok}.
+         *
+         * @param onOk the runnable invoked for each {@link Ok}
+         * @return a {@code mapMulti} extractor for error values
+         */
         public static @NonNull BiConsumer<VoidResult, Consumer<AnyError>> extractOr(@NonNull final Runnable onOk) {
             return (res, fnKeep) -> res.consume(fnKeep, onOk);
         }
 
+        /**
+         * Return a function delegating to {@link VoidResult#recoverIf(Predicate)}.
+         *
+         * @param testFn the error predicate
+         * @return a function applying {@code res.recoverIf(testFn)}
+         */
         public static  @NonNull Function<VoidResult, VoidResult> recoverIf(
                 @NonNull final Predicate<AnyError> testFn) {
             return res -> res.recoverIf(testFn);
         }
 
+        /**
+         * Return a function delegating to {@link VoidResult#flatRecover(Function)}.
+         *
+         * @param fn the recovery function
+         * @return a function applying {@code res.flatRecover(fn)}
+         */
         public static  @NonNull Function<VoidResult, VoidResult> flatRecover(@NonNull final Function<AnyError, VoidResult> fn) {
             return res -> res.flatRecover(fn);
         }
 
+        /**
+         * Return a consumer delegating to {@link VoidResult#ifErr(Consumer)}.
+         *
+         * @param fn the error consumer
+         * @return a consumer invoking {@code res.ifErr(fn)}
+         */
         public static  @NonNull Consumer<VoidResult> ifErr(@NonNull final Consumer<AnyError> fn) {
             return res -> res.ifErr(fn);
         }
@@ -402,74 +551,142 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
     }
 
     /**
-     * Companion methods that return functions, for use in stream pipelines.
-     * <pre>{@code
-     * someStream
-     *     .map(Oks.map(o -> fn(o))
-     *     .filter(Oks.filter(not(o -> o == null)))
-     *     .map(Oks.failIf(
-     *         o -> o.isEmpty(),
-     *         e -> AnyError.fail("empty string"))
-     *     .peek(Oks.ifOk(System.out::println));
-     * }</pre>
-     * Without these methods, the preceding would look like
-     * <pre>{@code
-     * someStream
-     *     .map(res -> res.mapOk(o -> fn(o)))
-     *     .filter(not(res -> res.filterOk(o -> o == null)))
-     *     .map(res -> res.failIf(
-     *         o -> o.isEmpty(),
-     *         o -> AnyError.fail("empty string"))
-     *     .peek(res -> res.ifOk(System.out::println));
-     * }</pre>
-     * Namely, the text {@code res -> res} is repeated to the point of becoming noise.
+     * Companion methods returning functions operating on the {@link Ok} side of {@link VoidResult}, for use in stream pipelines.
      */
     final class Oks {
+        /**
+         * Return a function delegating to {@link VoidResult#map(Supplier)}.
+         *
+         * @param fn the supplier invoked for {@link Ok} instances
+         * @param <Z> the output ok type
+         * @return a function applying {@code res.map(fn)}
+         */
         public static <Z> @NonNull Function<VoidResult, Result<Z>> map(@NonNull final Supplier<Z> fn) {
             return res -> res.map(fn);
         }
 
+        /**
+         * Return a predicate delegating to {@link VoidResult#filter(BooleanSupplier)}.
+         *
+         * @param fn the boolean supplier tested for {@link Ok} instances
+         * @return a predicate testing {@code res.filter(fn)}
+         */
         public static  @NonNull Predicate<VoidResult> filter(@NonNull final BooleanSupplier fn) {
             return res -> res.filter(fn);
         }
+        /**
+         * Return a predicate delegating to {@link VoidResult#isOkOrPeek(Consumer)}.
+         *
+         * @param fn the error consumer invoked for {@link Err} instances
+         * @return a predicate testing {@code res.isOkOrPeek(fn)}
+         * @deprecated Use {@link Errs#extract()} or {@link VoidResult#batch()} instead.
+         */
         @Deprecated(forRemoval = true)
         public static @NonNull Predicate<VoidResult> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
             return res -> res.isOkOrPeek(fn);
         }
+        /**
+         * Return a predicate delegating to {@link VoidResult#isOkAnd(BooleanSupplier)}.
+         *
+         * @param fn the boolean supplier tested for {@link Ok} instances
+         * @return a predicate testing {@code res.isOkAnd(fn)}
+         */
         public static  @NonNull Predicate<VoidResult> isOkAnd(@NonNull final BooleanSupplier fn) {
             return res -> res.isOkAnd(fn);
         }
 
+        /**
+         * Return a function delegating to {@link VoidResult#failIf(BooleanSupplier, Supplier)}.
+         *
+         * @param testFn the failure condition tested on {@link Ok}
+         * @param mapFn the error supplier invoked when {@code testFn} returns {@code true}
+         * @return a function applying {@code res.failIf(testFn, mapFn)}
+         */
         public static  @NonNull Function<VoidResult, VoidResult> failIf(
                 @NonNull final BooleanSupplier testFn, @NonNull final Supplier<AnyError> mapFn) {
             return res -> res.failIf(testFn, mapFn);
         }
 
+        /**
+         * Return a function delegating to {@link VoidResult#flatMap(Supplier)}.
+         *
+         * @param fn the supplier invoked on {@link Ok}
+         * @return a function applying {@code res.flatMap(fn)}
+         */
         public static @NonNull Function<VoidResult, VoidResult> flatMap(@NonNull final Supplier<VoidResult> fn) {
             return res -> res.flatMap(fn);
         }
+        /**
+         * Return a function delegating to {@link VoidResult#flatMapToObj(Supplier)}.
+         *
+         * @param fn the supplier invoked on {@link Ok}
+         * @param <Z> the output ok type
+         * @return a function applying {@code res.flatMapToObj(fn)}
+         */
         public static <Z> @NonNull Function<VoidResult, Result<Z>> flatMapToObj(@NonNull final Supplier<Result<Z>> fn) {
             return res -> res.flatMapToObj(fn);
         }
+        /**
+         * Return a function delegating to {@link VoidResult#flatMapToInt(Supplier)}.
+         *
+         * @param fn the supplier invoked on {@link Ok}
+         * @return a function applying {@code res.flatMapToInt(fn)}
+         */
         public static @NonNull Function<VoidResult, IntResult> flatMapToInt(@NonNull final Supplier<IntResult> fn) {
             return res -> res.flatMapToInt(fn);
         }
+        /**
+         * Return a function delegating to {@link VoidResult#flatMapToLong(Supplier)}.
+         *
+         * @param fn the supplier invoked on {@link Ok}
+         * @return a function applying {@code res.flatMapToLong(fn)}
+         */
         public static @NonNull Function<VoidResult, LongResult> flatMapToLong(@NonNull final Supplier<LongResult> fn) {
             return res -> res.flatMapToLong(fn);
         }
+        /**
+         * Return a function delegating to {@link VoidResult#flatMapToDouble(Supplier)}.
+         *
+         * @param fn the supplier invoked on {@link Ok}
+         * @return a function applying {@code res.flatMapToDouble(fn)}
+         */
         public static @NonNull Function<VoidResult, DoubleResult> flatMapToDouble(@NonNull final Supplier<DoubleResult> fn) {
             return res -> res.flatMapToDouble(fn);
         }
 
+        /**
+         * Return a consumer delegating to {@link VoidResult#ifOk(Runnable)}.
+         *
+         * @param fn the runnable invoked on {@link Ok}
+         * @return a consumer invoking {@code res.ifOk(fn)}
+         */
         public static @NonNull Consumer<VoidResult> ifOk(@NonNull final Runnable fn) {
             return res -> res.ifOk(fn);
         }
+        /**
+         * Return a function delegating to {@link VoidResult#mapToInt(IntSupplier)}.
+         *
+         * @param fn the supplier invoked on {@link Ok}
+         * @return a function applying {@code res.mapToInt(fn)}
+         */
         public static @NonNull Function<VoidResult, IntResult> mapToInt(@NonNull IntSupplier fn) {
             return res -> res.mapToInt(fn);
         }
+        /**
+         * Return a function delegating to {@link VoidResult#mapToLong(LongSupplier)}.
+         *
+         * @param fn the supplier invoked on {@link Ok}
+         * @return a function applying {@code res.mapToLong(fn)}
+         */
         public static @NonNull Function<VoidResult, LongResult> mapToLong(@NonNull LongSupplier fn) {
             return res -> res.mapToLong(fn);
         }
+        /**
+         * Return a function delegating to {@link VoidResult#mapToDouble(DoubleSupplier)}.
+         *
+         * @param fn the supplier invoked on {@link Ok}
+         * @return a function applying {@code res.mapToDouble(fn)}
+         */
         public static @NonNull Function<VoidResult, DoubleResult> mapToDouble(@NonNull DoubleSupplier fn) {
             return res -> res.mapToDouble(fn);
         }
