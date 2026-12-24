@@ -18,21 +18,48 @@ import java.util.function.Supplier;
  *      inches -> new Meters(inches * 0.0254));
  * }</pre>
  * This class is very nearly identical to the {@link org.javafn.result.Result} class with a few minor exceptions.
- * In order to reduce documentation drift, this class is not heavily documented.  Refer to the Result documentation,
- * treating Left values as Errs and Right values as Oks.
+ * In order to reduce documentation drift, this class is not heavily documented. Refer to the {@link Result}
+ * documentation, treating {@link Left} values as {@code Err}s and {@link Right} values as {@code Ok}s.
+ *
+ * @param <L> the left value type
+ * @param <R> the right value type
  */
 public sealed interface Either<L, R> permits Either.Left, Either.Right {
 
-    /** Create a new Either wrapping a Right value. */
+	/**
+	 * Create a new {@code Either} wrapping a {@link Right} value.
+	 *
+	 * @param right the right value
+	 * @param <L> the left value type
+	 * @param <R> the right value type
+	 * @return a {@link Right} wrapping {@code right}
+	 */
 	static <L, R> Either<L, R> right(final R right) {
 		return new Right<>(right);
 	}
 
-	/** Create a new Either wrapping a Left value. */
+	/**
+	 * Create a new {@code Either} wrapping a {@link Left} value.
+	 *
+	 * @param left the left value
+	 * @param <L> the left value type
+	 * @param <R> the right value type
+	 * @return a {@link Left} wrapping {@code left}
+	 */
 	static <L, R> Either<L, R> left(final L left) {
 		return new Left<>(left);
 	}
 
+	/**
+	 * Try to produce a {@link Left} from {@code maybeLeft}; if it fails, fall back to producing a
+	 * {@link Right} from {@code maybeRight}.
+	 *
+	 * @param maybeLeft supplier attempted first for a {@link Left} value
+	 * @param maybeRight fallback supplier attempted if {@code maybeLeft} returns an error
+	 * @param <L> the left value type
+	 * @param <R> the right value type
+	 * @return {@link Result.Ok} containing the produced {@code Either}, or {@link Result.Err} if both fail
+	 */
 	static <L, R> Result<Either<L, R>> of(final Supplier<Result<L>> maybeLeft, final Supplier<Result<R>> maybeRight) {
 		return maybeLeft.get()
 				.map(Either::<L, R>left)
@@ -129,43 +156,47 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 	}
 
 	/**
-	 * Get the non-null left value of this either wrapped in an optional, or an empty optional if this either
-	 * is not a left or the wrapped left value is null.
+	 * Get the non-null left value of this {@code Either} wrapped in an {@link Optional}, or an empty
+	 * {@link Optional} if this {@code Either} is not a {@link Left} or the wrapped left value is {@code null}.
+	 *
+	 * @return an {@link Optional} containing the left value if present
 	 */
 	default Optional<L> optLeft() {
 		return Optional.empty();
 	}
 
 	/**
-	 * Get the non-null right value of this result wrapped in an optional, or an empty optional if this result
-	 * is not a right or the wrapped right value is null.
+	 * Get the non-null right value of this {@code Either} wrapped in an {@link Optional}, or an empty
+	 * {@link Optional} if this {@code Either} is not a {@link Right} or the wrapped right value is {@code null}.
+	 *
+	 * @return an {@link Optional} containing the right value if present
 	 */
 	default Optional<R> optRight() {
 		return Optional.empty();
 	}
 
 	/**
-	 * Perform the appropriate mapping operation on this Either.
-	 * @param fnLeft the function to apply if this is a Left
-	 * @param fnRight the function to apply if this is a Right
-	 * @return the result with the appropriate function applied
+	 * Perform the appropriate mapping operation on this {@code Either}.
+	 * @param fnLeft the function to apply if this is a {@link Left}
+	 * @param fnRight the function to apply if this is a {@link Right}
+	 * @return a new {@code Either} with the appropriate function applied
 	 * @param <NEWL> the type of the left after applying the function
 	 * @param <NEWR> the type of the right after applying the function
 	 */
 	<NEWL, NEWR> Either<NEWL, NEWR> map(Function<L, NEWL> fnLeft, Function<R, NEWR> fnRight);
 
 	/**
-	 * Apply the mapping function to the left value if this is a Left, otherwise return this
+	 * Apply the mapping function to the left value if this is a {@link Left}, otherwise return this with the new left type.
 	 * @param fn the function to apply to a left value
-	 * @return a new result with the left mapped or this unmodified if this is a right
+	 * @return a new {@code Either} with the left mapped, or a {@link Right} carrying the same value if this is a right
 	 * @param <Z> the new left type
 	 */
 	<Z> Either<Z, R> mapLeft(Function<L, Z> fn);
 
 	/**
-	 * Apply the mapping function to the right value if this is a Right, otherwise return this
+	 * Apply the mapping function to the right value if this is a {@link Right}, otherwise return this with the new right type.
 	 * @param fn the function to apply to a right value
-	 * @return a new result with the right mapped or this unmodified if this is a left
+	 * @return a new {@code Either} with the right mapped, or a {@link Left} carrying the same value if this is a left
 	 * @param <Z> the new right type
 	 */
 	<Z> Either<L, Z> mapRight(Function<R, Z> fn);
@@ -200,7 +231,8 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 	 * You are strongly encouraged to document the side effect if it involves mutating external state.</strong>
 	 * In the most innocuous case, you're writing to a log.
 	 * In other cases, you could be modifying a collection, for example,
-	 * Collecting a list of lefts before filtering them from the pipeline.
+	 * collecting a list of lefts before filtering them from the pipeline.
+	 * @param fn the consumer to apply to the wrapped left value, performing side effects
 	 * @return this, unmodified
 	 */
 	default Either<L, R> ifLeft(Consumer<L> fn) {
@@ -225,22 +257,22 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 	}
 
 	/**
-	 * If this result is a left, apply the supplied predicate to determine if recovery is possible,
-	 * and if that returns true, apply the supplied mapping function to the left value
-	 * and return a right result with the new value.
+	 * If this {@code Either} is a {@link Left}, apply the supplied predicate to determine whether to convert it,
+	 * and if it returns {@code true}, apply the supplied mapping function to the left value
+	 * and return a {@link Right} with the new value.
 	 * @param testFn the predicate to apply to the left value
 	 * @param mapFn the mapping function to apply to the left value
-	 * @return a new result with the left value mapped to a right if this is a left and the supplied predicate matches,
+	 * @return a new {@link Right} with the mapped value if this is a left and {@code testFn} matches,
 	 * otherwise return this unmodified
 	 */
 	default Either<L, R> toRightIf(Predicate<L> testFn, Function<L, R> mapFn) { return this; }
 
 	/**
-	 * If this result is a right, apply the supplied predicate, and if that returns true, apply the
-	 * supplied mapping function to the right value and return a left result with the result.
+	 * If this {@code Either} is a {@link Right}, apply the supplied predicate, and if it returns {@code true}, apply the
+	 * supplied mapping function to the right value and return a {@link Left} with the new value.
 	 * @param testFn the predicate to apply to the right value
 	 * @param mapFn the mapping function to apply to the right value
-	 * @return a new result with the right value mapped to a left if this is a right and the supplied predicate matches,
+	 * @return a new {@link Left} with the mapped value if this is a right and {@code testFn} matches,
 	 * otherwise return this unmodified
 	 */
 	default Either<L, R> toLeftIf(Predicate<R> testFn, Function<R, L> mapFn) { return this; }
@@ -254,13 +286,28 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 	 */
 	<Z> Z reduce(Function<L, Z> fnLeft, Function<R, Z> fnRight);
 
+	/**
+	 * Invoke {@code fnLeft} if this is a {@link Left}, or {@code fnRight} if this is a {@link Right}.
+	 *
+	 * @param fnLeft consumer to run on the left value
+	 * @param fnRight consumer to run on the right value
+	 */
 	void use(Consumer<L> fnLeft, Consumer<R> fnRight);
 
 	/**
-	 * Swap the type parameters and convert this into the opposing type.
+	 * Swap the type parameters and convert this into the opposing variant.
+	 *
+	 * @return a {@link Right} wrapping the left value, or a {@link Left} wrapping the right value
 	 */
 	Either<R, L> swap();
 
+	/**
+	 * The {@code Left} variant of {@link Either}.
+	 *
+	 * @param value the wrapped left value
+	 * @param <L> the left value type
+	 * @param <R> the right value type
+	 */
 	record Left<L, R>(L value) implements Either<L, R> {
 
 		@Override public Left<L, R> as(final Left<?, ?> thiz) {
@@ -271,6 +318,12 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 
 		@Override public boolean isLeft() { return true; }
 
+		/**
+		 * Coerce the unused right type parameter to {@code Z}.
+		 *
+		 * @param <Z> the new right value type
+		 * @return a {@link Left} carrying the same value with right type {@code Z}
+		 */
 		public <Z> Either<L, Z> into() { return left(value); }
 
 		@Deprecated(forRemoval = true)
@@ -307,6 +360,13 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 		@Override public Either<R, L> swap() { return right(value); }
 	}
 
+	/**
+	 * The {@code Right} variant of {@link Either}.
+	 *
+	 * @param value the wrapped right value
+	 * @param <L> the left value type
+	 * @param <R> the right value type
+	 */
 	record Right<L, R>(R value) implements Either<L, R> {
 
 		@Override
@@ -318,6 +378,12 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 
 		@Override public boolean isRight() { return true; }
 
+		/**
+		 * Coerce the unused left type parameter to {@code Z}.
+		 *
+		 * @param <Z> the new left value type
+		 * @return a {@link Right} carrying the same value with left type {@code Z}
+		 */
 		public <Z> Either<Z, R> into() { return right(value); }
 
 		@Deprecated(forRemoval = true)
@@ -357,24 +423,69 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 		@Override public Either<R, L> swap() { return left(value); }
 	}
 
+	/**
+	 * Companion helpers for operating on {@link Left} values in stream pipelines.
+	 */
 	final class Lefts {
+		/**
+		 * Return a function that maps the left value of an {@link Either} via {@link Either#mapLeft(Function)}.
+		 *
+		 * @param fn the mapping function to apply to left values
+		 * @param <L> the input left type
+		 * @param <R> the right type
+		 * @param <Z> the output left type
+		 * @return a stream-friendly mapping function
+		 */
 		public static <L, R, Z> Function<Either<L, R>, Either<Z, R>> map(final Function<L, Z> fn) {
 			return res -> res.mapLeft(fn);
 		}
 
+		/**
+		 * Return a predicate that tests the left value of an {@link Either} via {@link Either#filterLeft(Predicate)}.
+		 *
+		 * @param fn the predicate to apply to left values
+		 * @param <L> the left type
+		 * @param <R> the right type
+		 * @return a stream-friendly predicate
+		 */
 		public static <L, R> Predicate<Either<L, R>> filter(final Predicate<L> fn) {
 			return res -> res.filterLeft(fn);
 		}
 
+		/**
+		 * Return a function that conditionally converts a {@link Left} to a {@link Right} via
+		 * {@link Either#toRightIf(Predicate, Function)}.
+		 *
+		 * @param testFn predicate tested against left values
+		 * @param mapFn mapping function producing a right value when {@code testFn} returns {@code true}
+		 * @param <L> the left type
+		 * @param <R> the right type
+		 * @return a stream-friendly conversion function
+		 */
 		public static <L, R> Function<Either<L, R>, Either<L, R>> toRightIf(
 				final Predicate<L> testFn, final Function<L, R> mapFn) {
 			return res -> res.toRightIf(testFn, mapFn);
 		}
 
+		/**
+		 * Return a function that swaps each {@link Either} via {@link Either#swap()}.
+		 *
+		 * @param <L> the input left type
+		 * @param <R> the input right type
+		 * @return a stream-friendly swap function
+		 */
 		public static <L, R> Function<Either<L, R>, Either<R, L>> swap() {
 			return Either::swap;
 		}
 
+		/**
+		 * Return a consumer that invokes {@code fn} on {@link Left} values via {@link Either#ifLeft(Consumer)}.
+		 *
+		 * @param fn the side-effecting consumer for left values
+		 * @param <L> the left type
+		 * @param <R> the right type
+		 * @return a stream-friendly consumer
+		 */
 		public static <L, R> Consumer<Either<L, R>> ifLeft(final Consumer<L> fn) {
 			return res -> res.ifLeft(fn);
 		}
@@ -384,24 +495,69 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 		}
 	}
 
+	/**
+	 * Companion helpers for operating on {@link Right} values in stream pipelines.
+	 */
 	final class Rights {
+		/**
+		 * Return a function that maps the right value of an {@link Either} via {@link Either#mapRight(Function)}.
+		 *
+		 * @param fn the mapping function to apply to right values
+		 * @param <L> the left type
+		 * @param <R> the input right type
+		 * @param <Z> the output right type
+		 * @return a stream-friendly mapping function
+		 */
 		public static <L, R, Z> Function<Either<L, R>, Either<L, Z>> map(final Function<R, Z> fn) {
 			return res -> res.mapRight(fn);
 		}
 
+		/**
+		 * Return a predicate that tests the right value of an {@link Either} via {@link Either#filterRight(Predicate)}.
+		 *
+		 * @param fn the predicate to apply to right values
+		 * @param <L> the left type
+		 * @param <R> the right type
+		 * @return a stream-friendly predicate
+		 */
 		public static <L, R> Predicate<Either<L, R>> filter(final Predicate<R> fn) {
 			return res -> res.filterRight(fn);
 		}
 
+		/**
+		 * Return a function that conditionally converts a {@link Right} to a {@link Left} via
+		 * {@link Either#toLeftIf(Predicate, Function)}.
+		 *
+		 * @param testFn predicate tested against right values
+		 * @param mapFn mapping function producing a left value when {@code testFn} returns {@code true}
+		 * @param <L> the left type
+		 * @param <R> the right type
+		 * @return a stream-friendly conversion function
+		 */
 		public static <L, R> Function<Either<L, R>, Either<L, R>> toLeftIf(
 				final Predicate<R> testFn, final Function<R, L> mapFn) {
 			return res -> res.toLeftIf(testFn, mapFn);
 		}
 
+		/**
+		 * Return a function that swaps each {@link Either} via {@link Either#swap()}.
+		 *
+		 * @param <L> the input left type
+		 * @param <R> the input right type
+		 * @return a stream-friendly swap function
+		 */
 		public static <L, R> Function<Either<L, R>, Either<R, L>> swap() {
 			return Either::swap;
 		}
 
+		/**
+		 * Return a consumer that invokes {@code fn} on {@link Right} values via {@link Either#ifRight(Consumer)}.
+		 *
+		 * @param fn the side-effecting consumer for right values
+		 * @param <L> the left type
+		 * @param <R> the right type
+		 * @return a stream-friendly consumer
+		 */
 		public static <L, R> Consumer<Either<L, R>> ifRight(final Consumer<R> fn) {
 			return res -> res.ifRight(fn);
 		}

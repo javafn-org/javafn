@@ -18,13 +18,19 @@ import java.util.Optional;
 public interface AnyErrVariant {
 
     /**
-     * Get the wrapped AnyError value.
+     * Get the wrapped {@link AnyError} value.
+     *
+     * @return the wrapped {@link AnyError}
      */
     @NonNull AnyError value();
+
     /**
-     * Pass through to the underlying {@link AnyError#message()} function.
+     * Pass through to the underlying {@link AnyError#message()} method.
+     *
+     * @return the error message
      */
     @NonNull String message();
+
     /**
      * Pass through to the underlying {@link AnyError#exception()} function.
      */
@@ -45,6 +51,7 @@ public interface AnyErrVariant {
      */
     @Deprecated(forRemoval = true)
     @NonNull Exception except();
+
     /**
      * Pass through to the underlying {@link AnyError#exceptUnchecked()} function.
      *
@@ -55,40 +62,52 @@ public interface AnyErrVariant {
     @NonNull RuntimeException exceptUnchecked();
 
     /**
-     * Coerce the OK type to a new type and return this otherwise unmodified.
+     * Coerce the OK type to a new type and return this error as a {@link Result.Err}.
      * This function is only defined for Err variants.
-     * You should obtain an Err by doing an instanceof check:
+     * You should obtain an Err by doing an {@code instanceof} check:
      * <pre>{@code
      * public Result<Foo> demoFunction() {
      *     final Bar bar; {
      *         final Result<Bar> res = someOperation();
-     *         if (res instanceof Err<Bar> e) return e.into();
-     *         else if (res instanceof Ok<Bar> o) bar = o.value();
+     *         if (res instanceof Result.Err<Bar> e) return e.into();
+     *         else if (res instanceof Result.Ok<Bar> o) bar = o.value();
      *         else throw Expect.exhaustiveMatchOnSealedType(Result.class);
      *     }
      *     ...
      * }
      * }</pre>
-     * For primitive result types, convert into a Result with the required type
+     * For primitive result types, this converts into a {@link Result.Err} with the required type.
      *
-     * @return this Err with the OK type coerced to a new type
+     * @param <Z> the target {@link Result} ok type
+     * @return a {@link Result.Err} wrapping the same {@link AnyError}
      */
     <Z> @NonNull Result.Err<Z> into();
 
     /**
-     * Coerce this SomeResult.Err into an IntResult
+     * Coerce this error variant into an {@link IntResult.Err}.
+     *
+     * @return an {@link IntResult.Err} wrapping the same {@link AnyError}
      */
     @NonNull IntResult.Err intoInt();
+
     /**
-     * Coerce this SomeResult.Err into a LongResult
+     * Coerce this error variant into a {@link LongResult.Err}.
+     *
+     * @return a {@link LongResult.Err} wrapping the same {@link AnyError}
      */
     @NonNull LongResult.Err intoLong();
+
     /**
-     * Coerce this SomeResult.Err into a DoubleResult
+     * Coerce this error variant into a {@link DoubleResult.Err}.
+     *
+     * @return a {@link DoubleResult.Err} wrapping the same {@link AnyError}
      */
     @NonNull DoubleResult.Err intoDouble();
+
     /**
-     * Coerce this SomeResult.Err into a VoidResult
+     * Coerce this error variant into a {@link VoidResult.Err}.
+     *
+     * @return a {@link VoidResult.Err} wrapping the same {@link AnyError}
      */
     @NonNull VoidResult.Err intoVoid();
 }

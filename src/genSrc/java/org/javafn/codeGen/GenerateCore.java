@@ -53,10 +53,26 @@ public class GenerateCore {
             "parseLong", "parseUnsignedLong");
 
     private static final String REQUIRE_NON_NULL_METHODS = """
+                /**
+                 * Return {@link Result#ok(Object)} if {@code value} is non-null, or {@link Result#err(String, Object...)} otherwise.
+                 *
+                 * @param value the value to check
+                 * @param <T> the value type
+                 * @return {@code Result.ok(value)} if non-null, or an error indicating the variable cannot be null
+                 */
                 public static <T> Result<T> requireNonNull(@Nullable final T value) {
                    return requireNonNull(value, "variable");
                 }
 
+                /**
+                 * Return {@link Result#ok(Object)} if {@code value} is non-null, or {@link Result#err(String, Object...)}
+                 * naming {@code variableName} otherwise.
+                 *
+                 * @param value the value to check
+                 * @param variableName the name included in the error message when {@code value} is {@code null}
+                 * @param <T> the value type
+                 * @return {@code Result.ok(value)} if non-null, or an error naming {@code variableName}
+                 */
                 public static <T> Result<T> requireNonNull(@Nullable final T value, @NonNull final String variableName) {
                     if (value == null)
                         return Result.err(variableName + " cannot be null");
@@ -111,6 +127,14 @@ public class GenerateCore {
                 }
             }
 
+            /**
+             * Decode a {@code String} into an {@link Integer}, accepting decimal, hexadecimal
+             * ({@code 0x}, {@code 0X}, {@code #}), and octal ({@code 0}) numerals as in {@link Integer#decode(String)}.
+             *
+             * @param nm the {@code String} to decode
+             * @return {@link Result.Ok} containing the decoded {@link Integer}, or {@link Result.Err} if {@code nm}
+             *         is {@code null}, empty, or not a valid integer representation
+             */
             public static Result<Integer> decodeInt(String nm) {
                 final DecodedPrefix p;
                 {
@@ -126,6 +150,14 @@ public class GenerateCore {
                         .mapToObj(Integer::valueOf);
             }
 
+            /**
+             * Decode a {@code String} into a {@link Long}, accepting decimal, hexadecimal
+             * ({@code 0x}, {@code 0X}, {@code #}), and octal ({@code 0}) numerals as in {@link Long#decode(String)}.
+             *
+             * @param nm the {@code String} to decode
+             * @return {@link Result.Ok} containing the decoded {@link Long}, or {@link Result.Err} if {@code nm}
+             *         is {@code null}, empty, or not a valid long representation
+             */
             public static Result<Long> decodeLong(String nm) {
                 final DecodedPrefix p;
                 {
@@ -236,6 +268,7 @@ public class GenerateCore {
         }
         method.setType(resultType);
         method.getThrownExceptions().clear();
+        rewriteParseJavadoc(method, resultType);
 
         // Replace calls to NumberFormatException.for* with for* (now in same class Results)
         method.findAll(MethodCallExpr.class).forEach(call -> {
@@ -317,6 +350,57 @@ public class GenerateCore {
             }
         });
         return method;
+    }
+
+    /**
+     * Rewrite JDK Javadoc comments on extracted parse methods so they describe returning a
+     * {@code *Result.Err} instead of throwing exceptions, and drop stale {@code @throws} / {@code @since} tags.
+     */
+    private static void rewriteParseJavadoc(MethodDeclaration method, String resultType) {
+        method.getJavadoc().ifPresent(javadoc -> {
+            String desc = javadoc.getDescription().toText()
+                    .replace("An exception of type {@code NumberFormatException} is\nthrown if",
+                            "A {@link " + resultType + ".Err} is\nreturned if")
+                    .replace("An exception of type {@code NumberFormatException} is thrown if",
+                            "A {@link " + resultType + ".Err} is returned if")
+                    .replace("throws a NumberFormatException",
+                            "returns " + resultType + ".Err");
+            com.github.javaparser.javadoc.Javadoc rewritten =
+                    new com.github.javaparser.javadoc.Javadoc(
+                            com.github.javaparser.javadoc.description.JavadocDescription.parseText(desc));
+            List<String> errReasons = new ArrayList<>();
+            for (com.github.javaparser.javadoc.JavadocBlockTag tag : javadoc.getBlockTags()) {
+                switch (tag.getType()) {
+                    case THROWS, EXCEPTION -> {
+                        String reason = tag.getContent().toText().replaceAll("\\s+", " ").trim();
+                        if (!reason.isEmpty()) errReasons.add(reason);
+                    }
+                    case SINCE -> { /* omit JDK @since tags */ }
+                    case RETURN -> {
+                        String retText = tag.getContent().toText().replaceAll("\\s+", " ").trim();
+                        if (retText.endsWith(".")) retText = retText.substring(0, retText.length() - 1);
+                        rewritten.addBlockTag("return",
+                                "an {@link " + resultType + ".Ok} containing " + retText
+                                        + ", or an {@link " + resultType + ".Err} on invalid input");
+                    }
+                    default -> rewritten.addBlockTag(tag);
+                }
+            }
+            if (!errReasons.isEmpty()) {
+                // Append error conditions into the @return tag for clarity
+                List<com.github.javaparser.javadoc.JavadocBlockTag> tags = rewritten.getBlockTags();
+                for (int i = 0; i < tags.size(); i++) {
+                    if (tags.get(i).getType() == com.github.javaparser.javadoc.JavadocBlockTag.Type.RETURN) {
+                        String base = tags.get(i).getContent().toText();
+                        String combined = base + " (" + String.join("; ", errReasons) + ").";
+                        tags.set(i, new com.github.javaparser.javadoc.JavadocBlockTag(
+                                com.github.javaparser.javadoc.JavadocBlockTag.Type.RETURN, combined));
+                        break;
+                    }
+                }
+            }
+            method.setJavadocComment(rewritten);
+        });
     }
 
     private static Expression collapseStringConcat(Expression expr) {

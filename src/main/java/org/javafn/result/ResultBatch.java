@@ -28,26 +28,39 @@ import static org.javafn.result.AnyError.joined;
  * <p>
  * Contrasting with the Result type, this is a product type, not a sum type.  Both values are present,
  * although they may be empty.
+ * @param <OK> the ok element type
  * @param errors the {@link Result} error values
  * @param oks the {@link Result} ok values
  */
 public record ResultBatch<OK>(@NonNull List<AnyError> errors, @NonNull List<OK> oks) {
 
+    /**
+     * Construct a {@code ResultBatch} defensively copying the supplied lists (treating {@code null} as empty).
+     *
+     * @param errors the error values, or {@code null} for empty
+     * @param oks the ok values, or {@code null} for empty
+     */
     public ResultBatch(@Nullable List<AnyError> errors, @Nullable List<OK> oks) {
         this.errors = errors == null ? List.of() : List.copyOf(errors);
         this.oks = oks == null ? List.of() : List.copyOf(oks);
     }
 
     /**
-     * Construct an empty ResultBatch, useful for APIs that require a ResultBatch,
-     * but calling/returning code does not have anything to report
+     * Construct an empty {@code ResultBatch}, useful for APIs that require a {@code ResultBatch}
+     * when there is nothing to report.
+     *
+     * @param <O> the ok element type
+     * @return an empty {@code ResultBatch}
      */
     public static <O> @NonNull ResultBatch<O> empty() { return new ResultBatch<>(List.of(), List.of()); }
 
     /**
-     * Construct a ResultBatch from the supplied results.  This is useful for APIs that require
-     * a ResultBatch, e.g. as a return type, but rather than operating on a stream, you have one
-     * item to report.
+     * Construct a {@code ResultBatch} from the supplied results. This is useful for APIs that require
+     * a {@code ResultBatch}, e.g. as a return type, when you have individual items rather than a stream.
+     *
+     * @param results the results to partition into errors and oks
+     * @param <O> the ok element type
+     * @return a {@code ResultBatch} containing the errors and oks from {@code results}
      */
     @SafeVarargs
     public static <O> @NonNull ResultBatch<O> of(@NonNull final Result<O>... results) {
@@ -55,30 +68,62 @@ public record ResultBatch<OK>(@NonNull List<AnyError> errors, @NonNull List<OK> 
     }
 
     /**
-     * Return a {@link Collector} over a stream of {@link Result} types producing a ResultBatch.
+     * Return a {@link Collector} over a stream of {@link Result}s producing a {@code ResultBatch}.
+     *
+     * @param <O> the ok element type
+     * @return a {@link Collector} accumulating {@link Result}s into a {@code ResultBatch}
      * @see Result#batch()
      */
     public static <O> @NonNull Collector<Result<O>, ?, ResultBatch<O>> collector() {
         return Collector.<Result<O>, Acc<O>, ResultBatch<O>>of(Acc::new, Acc::add, Acc::merge, Acc::finish);
     }
 
-    /** true if {@link #errors} has one or more elements */
+    /**
+     * Check whether this batch contains any errors.
+     *
+     * @return {@code true} if {@link #errors} has one or more elements
+     */
     public boolean hasErrors() { return !errors.isEmpty(); }
-    /** true if {@link #oks} has one or more elements */
+    /**
+     * Check whether this batch contains any ok values.
+     *
+     * @return {@code true} if {@link #oks} has one or more elements
+     */
     public boolean hasOks() { return !oks.isEmpty(); }
-    /** true if {@link #errors} has at least one element and {@link #oks} has no elements */
+    /**
+     * Check whether this batch contains only errors and no ok values.
+     *
+     * @return {@code true} if {@link #errors} is non-empty and {@link #oks} is empty
+     */
     public boolean isOnlyErrors() { return !errors.isEmpty() && oks.isEmpty(); }
-    /** true if {@link #errors} has no elements and {@link #oks} has at least one element */
+    /**
+     * Check whether this batch contains only ok values and no errors.
+     *
+     * @return {@code true} if {@link #errors} is empty and {@link #oks} is non-empty
+     */
     public boolean isOnlyOks() { return errors.isEmpty() && !oks.isEmpty(); }
-    /** true if both {@link #errors} and {@link #oks} has at least one element each */
+    /**
+     * Check whether this batch contains both errors and ok values.
+     *
+     * @return {@code true} if both {@link #errors} and {@link #oks} are non-empty
+     */
     public boolean hasBoth() { return !errors.isEmpty() && ! oks.isEmpty(); }
 
-    /** The number of errors and oks */
+    /**
+     * Return the total number of errors and ok values in this batch.
+     *
+     * @return {@code errors.size() + oks.size()}
+     */
     public int size() { return errors.size() + oks.size(); }
 
     /**
      * Apply the supplied mapping functions to their respective list elements and produce a new
-     * ResultBatch containing the result of the mapping.
+     * {@code ResultBatch} containing the results.
+     *
+     * @param errFn the mapping function applied to each error
+     * @param okFn the mapping function applied to each ok value
+     * @param <O> the new ok element type
+     * @return a new {@code ResultBatch} with mapped errors and oks
      */
     public <O> @NonNull ResultBatch<O> map(@NonNull final Function<AnyError, AnyError> errFn, @NonNull final Function<OK, O> okFn) {
         return new ResultBatch<>(
@@ -87,25 +132,32 @@ public record ResultBatch<OK>(@NonNull List<AnyError> errors, @NonNull List<OK> 
     }
 
     /**
-     * Apply the supplied mapping function to the error elements and produce a new ResultBatch
-     * containing the result of the mapping.
+     * Apply the supplied mapping function to the error elements and produce a new {@code ResultBatch}.
+     *
+     * @param fn the mapping function applied to each error
+     * @return a new {@code ResultBatch} with mapped errors and unchanged oks
      */
     public @NonNull ResultBatch<OK> mapErrs(@NonNull final Function<AnyError, AnyError> fn) {
         return new ResultBatch<>(errors.stream().map(fn).toList(), oks);
     }
 
     /**
-     * Apply the supplied mapping function to the ok elements and produce a new ResultBatch
-     * containing the result of the mapping.
+     * Apply the supplied mapping function to the ok elements and produce a new {@code ResultBatch}.
+     *
+     * @param fn the mapping function applied to each ok value
+     * @param <Z> the new ok element type
+     * @return a new {@code ResultBatch} with unchanged errors and mapped oks
      */
     public <Z> @NonNull ResultBatch<Z> mapOks(@NonNull final Function<OK, Z> fn) {
         return new ResultBatch<>(errors, oks.stream().map(fn).toList());
     }
 
     /**
-     * Turn this ResultBatch into a Result.  If errors is not empty, return a
-     * {@link org.javafn.result.Result.Err} containing the list of errors, dropping the oks.
-     * Otherwise, return a {@link org.javafn.result.Result.Ok} containing a list of oks.
+     * Turn this {@code ResultBatch} into a {@link Result}. If {@link #errors} is non-empty, return a
+     * {@link Result.Err} containing the joined errors, dropping the oks.
+     * Otherwise, return a {@link Result.Ok} containing the list of oks.
+     *
+     * @return {@code Result.ok(oks)} if there are no errors, or {@code Result.err(joined(errors))}
      */
     public @NonNull Result<List<OK>> fold() {
         return errors.isEmpty()
@@ -114,22 +166,30 @@ public record ResultBatch<OK>(@NonNull List<AnyError> errors, @NonNull List<OK> 
     }
 
     /**
-     * Combine the errors and oks into a single type, for example, a JSON object that will
-     * be returned to client code.
+     * Combine the errors and oks into a single value, for example, a response object returned to a caller.
+     *
+     * @param fn the reducing function receiving {@code (errors, oks)}
+     * @param <Z> the reduced return type
+     * @return the value produced by {@code fn}
      */
     public <Z> @NonNull Z reduce(@NonNull final BiFunction<List<AnyError>, List<OK>, Z> fn) {
         return fn.apply(errors, oks);
     }
 
     /**
-     * Operate on the two sets of values without producing a new value.
+     * Operate on the error and ok lists without producing a new value.
+     *
+     * @param fn the consumer receiving {@code (errors, oks)}
      */
     public void consume(@NonNull final BiConsumer<List<AnyError>, List<OK>> fn) {
         fn.accept(errors, oks);
     }
 
     /**
-     * Return a new ResultBatch with all elements of this and all the elements of that appended.
+     * Return a new {@code ResultBatch} with all elements of {@code this} followed by all elements of {@code that}.
+     *
+     * @param that the batch to append, or {@code null} to return {@code this} unchanged
+     * @return a combined {@code ResultBatch}
      */
     public @NonNull ResultBatch<OK> append(@Nullable final ResultBatch<OK> that) {
         if (that == null) return this;

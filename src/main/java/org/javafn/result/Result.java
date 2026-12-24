@@ -61,7 +61,13 @@ import java.util.stream.Collector;
  * @see Result.Ok
  */
 public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Result.Err, Result.Ok {
-     /** Create a new Ok Result wrapping a successful non-null value. */
+    /**
+     * Create a new {@link Ok} {@code Result} wrapping a successful non-null value.
+     *
+     * @param ok the non-null ok value
+     * @param <OK> the ok value type
+     * @return a new {@link Ok} wrapping {@code ok}
+     */
     static <OK> @NonNull Ok<OK> ok(@NonNull final OK ok) {
         return new Ok<>(Objects.requireNonNull(ok));
     }
@@ -86,36 +92,104 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
      *      .<Result<Foo>>map(f -> Result.ok(foo))// Result<Foo>
      *      .orElseGet(() -> err("Not a foo"));   // Result<Foo>
      * }</pre>
-     * see {@link #res()}
-     * @return a new Ok Result as a Result, not the more specific Ok
+     *
+     * @param ok the non-null ok value
+     * @param <OK> the ok value type
+     * @return a new Ok Result typed as {@link Result}, not the more specific {@link Ok}
+     * @see #res()
      */
     static <OK> @NonNull Result<OK> okRes(@NonNull final OK ok) {
         return ok(ok);
     }
 
-    /** Create a new Result wrapping an error value. */
+    /**
+     * Create a new {@link Err} {@code Result} wrapping an {@link AnyError}.
+     *
+     * @param err the error value
+     * @param <OK> the ok value type
+     * @return a new {@link Err} wrapping {@code err}
+     */
     static <OK> @NonNull Err<OK> err(@NonNull final AnyError err) {
         return new Err<>(err);
     }
+    /**
+     * Create a new {@link Err} {@code Result} from a formatted error message.
+     *
+     * @param errorMessage the format string (or plain message if {@code args} is empty)
+     * @param args optional format arguments
+     * @param <OK> the ok value type
+     * @return a new {@link Err}
+     */
     static <OK> @NonNull Err<OK> err(@NonNull @PrintFormat final String errorMessage, final Object... args) {
         return new Err<>(AnyError.from(errorMessage, args));
     }
-    /** Create a new Result wrapping a list of error messages. */
+    /**
+     * Create a new {@link Err} {@code Result} wrapping a list of error messages.
+     *
+     * @param errorMessages the error messages
+     * @param <OK> the ok value type
+     * @return a new {@link Err}
+     */
     static <OK> @NonNull Err<OK> err(@NonNull final List<String> errorMessages) {
         return new Err<>(AnyError.from(errorMessages));
     }
-    /** Create a new Result wrapping an exception. */
+    /**
+     * Create a new {@link Err} {@code Result} wrapping an exception.
+     *
+     * @param e the exception
+     * @param <E> the exception type
+     * @param <OK> the ok value type
+     * @return a new {@link Err} wrapping {@code e}
+     */
     static <E extends Exception, OK> @NonNull Err<OK> err(@NonNull final E e) {return new Err<>(AnyError.from(e));}
+    /**
+     * Create a new {@link Err} {@code Result} wrapping an exception with optional context.
+     *
+     * @param e the exception
+     * @param errorMessage optional context message
+     * @param <E> the exception type
+     * @param <OK> the ok value type
+     * @return a new {@link Err}
+     * @deprecated Use {@code Result.err(e).withContext(errorMessage)} instead.
+     */
     @Deprecated(forRemoval = true)
     static <E extends Exception, OK> @NonNull Err<OK> err(@NonNull final E e, @Nullable final String errorMessage) {
         return new Err<>(AnyError.from(e, errorMessage));
     }
+    /**
+     * Create a new {@link Err} {@code Result} wrapping an enum value.
+     *
+     * @param e the enum value
+     * @param <E> the enum type
+     * @param <OK> the ok value type
+     * @return a new {@link Err} wrapping {@code e}
+     */
     static <E extends Enum<E>, OK> @NonNull Err<OK> err(@NonNull final E e) { return new Err<>(AnyError.from(e)); }
+    /**
+     * Create a new {@link Err} {@code Result} wrapping an enum value with optional context.
+     *
+     * @param e the enum value
+     * @param errorMessage optional context message
+     * @param <E> the enum type
+     * @param <OK> the ok value type
+     * @return a new {@link Err}
+     * @deprecated Use {@code Result.err(e).withContext(errorMessage)} instead.
+     */
     @Deprecated(forRemoval = true)
     static <E extends Enum<E>, OK> @NonNull Err<OK> err(@NonNull final E e, @Nullable final String errorMessage) {
         return new Err<>(AnyError.from(e, errorMessage));
     }
 
+    /**
+     * Wrap a possibly-null value in a {@code Result}, returning {@link Ok} when non-null or {@link Err}
+     * with the formatted message when {@code null}.
+     *
+     * @param maybeNull the possibly-null value
+     * @param errorMessage the format string used if {@code maybeNull} is {@code null}
+     * @param args optional format arguments
+     * @param <OK> the ok value type
+     * @return {@code ok(maybeNull)} if non-null, otherwise {@code err(errorMessage, args)}
+     */
     static <OK> @NonNull Result<OK> ofNullable(@Nullable final OK maybeNull, @NonNull @PrintFormat final String errorMessage, final Object... args) {
         return maybeNull == null ? err(errorMessage, args) : ok(maybeNull);
     }
@@ -126,7 +200,9 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
 
     /**
      * Collect a stream of {@link Result}s into a {@link ResultBatch}.
-     * @return a collector that generates a ResultBatch
+     *
+     * @param <OK> the ok element type
+     * @return a collector that generates a {@link ResultBatch}
      */
     static <OK> @NonNull Collector<Result<OK>, ?, ResultBatch<OK>> batch() {
         return ResultBatch.collector();
@@ -147,8 +223,10 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
     }
 
     /**
-     * Get the non-null ok value of this result wrapped in an optional, or an empty optional if this result
-     * is not an ok or the wrapped ok value is null.
+     * Get the non-null ok value of this result wrapped in an {@link Optional}, or {@link Optional#empty()}
+     * if this result is an {@link Err}.
+     *
+     * @return an {@link Optional} containing the ok value if this is an {@link Ok}, otherwise {@link Optional#empty()}
      */
     default @NonNull Optional<OK> opt() { return Optional.empty(); }
 
@@ -165,14 +243,33 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
     @Override default @NonNull Result<OK> withContext(final @NonNull @PrintFormat String msgFormat, final Object... args) { return this; }
 
     /**
-     * Apply the mapping function to the ok value if this is an Ok, otherwise return this
+     * Apply the mapping function to the ok value if this is an Ok, otherwise return this.
+     *
      * @param fn the function to apply to an ok value
      * @return a new result with the ok mapped or this unmodified if this is an err
      * @param <Z> the new ok type
      */
     <Z> @NonNull Result<Z> map(@NonNull Function<OK, Z> fn);
+    /**
+     * Map the ok value to an unboxed {@code int} if this is an {@link Ok}, or propagate the error as an {@link IntResult.Err}.
+     *
+     * @param fn the function to apply to the ok value
+     * @return an {@link IntResult} containing the mapped {@code int} or the existing error
+     */
     @NonNull IntResult mapToInt(@NonNull ToIntFunction<OK> fn);
+    /**
+     * Map the ok value to an unboxed {@code long} if this is an {@link Ok}, or propagate the error as a {@link LongResult.Err}.
+     *
+     * @param fn the function to apply to the ok value
+     * @return a {@link LongResult} containing the mapped {@code long} or the existing error
+     */
     @NonNull LongResult mapToLong(@NonNull ToLongFunction<OK> fn);
+    /**
+     * Map the ok value to an unboxed {@code double} if this is an {@link Ok}, or propagate the error as a {@link DoubleResult.Err}.
+     *
+     * @param fn the function to apply to the ok value
+     * @return a {@link DoubleResult} containing the mapped {@code double} or the existing error
+     */
     @NonNull DoubleResult mapToDouble(@NonNull ToDoubleFunction<OK> fn);
 
     /**
@@ -263,43 +360,67 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
     default @NonNull Result<OK> failIfEx(@NonNull Predicate<OK> testFn, @NonNull Function<OK, ? extends Exception> mapFn) { return this; }
 
     /**
-     * Apply the supplied mapping function, which itself returns a Result, to this Result's err value if it is an err.
-     * If the mapping function returns an Err, return that err rather than an <pre>{@code Err<Err<o>,o>}</pre>.
-     * In other words, if the supplied mapping function would result in
-     * <pre>{@code
-     * Result<Result<Foo>, Foo> res2 = res1.mapOk(...);
-     * }</pre>
-     * this function "flattens" it to
-     * <pre>{@code
-     * Result<Foo> res2 = res1.flatRecover(...);
-     * }</pre>
-     * Comparable to {@link #flatMap(Function)}, except calling the function on the Err value and returning a flat Result.
-     * @param fn a function that returns a result with the same ok type as this Result
-     * @return this, if this Result is already an ok, otherwise, the result of applying the function to the err value
+     * Apply the supplied mapping function, which itself returns a {@link Result}, to this Result's err value
+     * if it is an {@link Err}.
+     * Comparable to {@link #flatMap(Function)}, except it operates on the {@link Err} value and returns a flat {@link Result}.
+     *
+     * @param fn a function that returns a {@link Result} with the same ok type as this {@code Result}
+     * @return {@code this} if this {@code Result} is already an {@link Ok}, otherwise the result of applying {@code fn} to the err value
      */
     @NonNull Result<OK> flatRecover(@NonNull Function<AnyError, Result<OK>> fn);
 
     /**
-     * Apply the supplied mapping function, which itself returns a Result, to this Result's ok value if it is an ok.
-     * If the mapping function returns an Err, turn this into an Err rather than an <pre>{@code Ok<Err<o>>}</pre>.
-     * In other words, if the supplied mapping function would result in
+     * Apply the supplied mapping function, which itself returns a {@link Result}, to this Result's ok value
+     * if it is an {@link Ok}.
+     * If the mapping function returns an {@link Err}, return that {@link Err} rather than a nested {@code Result<Result<NEWOK>>}.
+     * In other words, whereas {@code map(fn)} would yield:
      * <pre>{@code
-     * Result<Result<Foo>> res2 = res1.mapOk(...);
+     * Result<Result<Foo>> res2 = res1.map(...);
      * }</pre>
-     * this function "flattens" it to
+     * this method flattens it to:
      * <pre>{@code
      * Result<Foo> res2 = res1.flatMap(...);
      * }</pre>
-     * Comparable to {@link #flatRecover(Function)}, except calling the function on the Ok value and returning a flat Result.
-     * @param fn a function that returns a result with the same error type as this Result
-     * @return this, if this Result is already an Err, otherwise, the result of applying the function to the ok value
+     * Comparable to {@link #flatRecover(Function)}, except it operates on the {@link Ok} value.
+     *
+     * @param fn a function that returns a {@link Result}
+     * @return {@code this} (cast as {@code Result<NEWOK>}) if this {@code Result} is already an {@link Err},
+     *         otherwise the result of applying {@code fn} to the ok value
      * @param <NEWOK> the type of the ok after mapping
      */
     <NEWOK> @NonNull Result<NEWOK> flatMap(@NonNull Function<OK, Result<NEWOK>> fn);
 
+    /**
+     * Apply {@code fn} to the ok value if this is an {@link Ok}, returning its {@link IntResult},
+     * or propagate this error as an {@link IntResult.Err}.
+     *
+     * @param fn the mapping function producing an {@link IntResult}
+     * @return the resulting {@link IntResult}
+     */
     @NonNull IntResult flatMapToInt(@NonNull Function<OK, IntResult> fn);
+    /**
+     * Apply {@code fn} to the ok value if this is an {@link Ok}, returning its {@link LongResult},
+     * or propagate this error as a {@link LongResult.Err}.
+     *
+     * @param fn the mapping function producing a {@link LongResult}
+     * @return the resulting {@link LongResult}
+     */
     @NonNull LongResult flatMapToLong(@NonNull Function<OK, LongResult> fn);
+    /**
+     * Apply {@code fn} to the ok value if this is an {@link Ok}, returning its {@link DoubleResult},
+     * or propagate this error as a {@link DoubleResult.Err}.
+     *
+     * @param fn the mapping function producing a {@link DoubleResult}
+     * @return the resulting {@link DoubleResult}
+     */
     @NonNull DoubleResult flatMapToDouble(@NonNull Function<OK, DoubleResult> fn);
+    /**
+     * Apply {@code fn} to the ok value if this is an {@link Ok}, returning its {@link VoidResult},
+     * or propagate this error as a {@link VoidResult.Err}.
+     *
+     * @param fn the mapping function producing a {@link VoidResult}
+     * @return the resulting {@link VoidResult}
+     */
     @NonNull VoidResult flatMapToVoid(@NonNull Function<OK, VoidResult> fn);
 
 
@@ -319,6 +440,12 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
      */
     void consume(Consumer<AnyError> fnErr, Consumer<OK> fnOk);
 
+    /**
+     * A {@link Result} variant wrapping an {@link AnyError}, obtained via {@link Result#err(AnyError)} and its overloads.
+     *
+     * @param <OK> the phantom ok value type
+     * @param value the wrapped {@link AnyError}
+     */
     record Err<OK>(@NonNull AnyError value) implements Result<OK>, AnyErrVariant {
 
         @Override public boolean isErr() { return true; }
@@ -334,13 +461,12 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         @Deprecated(forRemoval = true)
         public @NonNull Err<OK> join(final @NonNull AnyError that) { return err(value.join(that)); }
 
-        public <Z> @NonNull Err<Z> into() { return err(value); }
+        @Override public <Z> @NonNull Err<Z> into() { return err(value); }
 
-
-        public @NonNull IntResult.Err intoInt() { return IntResult.err(value); }
-        public @NonNull LongResult.Err intoLong() { return LongResult.err(value); }
-        public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
-        public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
+        @Override public @NonNull IntResult.Err intoInt() { return IntResult.err(value); }
+        @Override public @NonNull LongResult.Err intoLong() { return LongResult.err(value); }
+        @Override public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
+        @Override public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
         @Deprecated(forRemoval = true)
         @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
@@ -418,6 +544,9 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
      *     else throw Expect.exhaustiveMatchOnSealedType(Result.class);
      * }
      * }</pre>
+     *
+     * @param <OK> the ok value type
+     * @param value the wrapped non-null ok value
      */
     record Ok<OK>(@NonNull OK value) implements Result<OK> {
 
@@ -489,54 +618,111 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
      * Companion methods that return functions, for use in stream pipelines.
      * <pre>{@code
      * someStream
-     *     .map(Errs.map(e -> fn(e))
-     *     .filter(Errs.filter(not(e -> e == null)))
+     *     .map(Errs.map(e -> fn(e)))
+     *     .filter(Errs.filter(e -> !e.message().isEmpty()))
      *     .map(Errs.recoverIf(
-     *         e -> e instanceof NumberFormatException,
-     *         e -> -1)
+     *         e -> e instanceof AnyError.ExceptionError<?> ex && ex.error() instanceof NumberFormatException,
+     *         e -> -1))
      *     .forEach(Errs.ifErr(System.out::println));
      * }</pre>
      * Without these methods, the preceding would look like
      * <pre>{@code
      * someStream
      *     .map(res -> res.mapErr(e -> fn(e)))
-     *     .filter(not(res -> res.filterErr(e -> e == null)))
+     *     .filter(res -> res.filterErr(e -> !e.message().isEmpty()))
      *     .map(res -> res.recoverIf(
-     *         e -> e instanceof NumberFormatException,
-     *         e -> -1)
+     *         e -> e instanceof AnyError.ExceptionError<?> ex && ex.error() instanceof NumberFormatException,
+     *         e -> -1))
      *     .forEach(res -> res.ifErr(System.out::println));
      * }</pre>
      * Namely, the text {@code res -> res} is repeated to the point of becoming noise.
      */
     final class Errs {
+        /**
+         * Return a function that maps the error of a {@link Result} via {@link Result#mapErr(Function)}.
+         *
+         * @param fn the error mapping function
+         * @param <OK> the ok value type
+         * @return a function applying {@code res.mapErr(fn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, Result<OK>> map(@NonNull final Function<AnyError, AnyError> fn) {
             return res -> res.mapErr(fn);
         }
 
+        /**
+         * Return a predicate delegating to {@link Result#filterErr(Predicate)}.
+         *
+         * @param fn the error predicate
+         * @param <OK> the ok value type
+         * @return a predicate testing {@code res.filterErr(fn)}
+         */
         public static <OK> @NonNull Predicate<Result<OK>> filter(@NonNull final Predicate<AnyError> fn) {
             return res -> res.filterErr(fn);
         }
+        /**
+         * Return a predicate delegating to {@link Result#isErrAnd(Predicate)}.
+         *
+         * @param fn the error predicate
+         * @param <OK> the ok value type
+         * @return a predicate testing {@code res.isErrAnd(fn)}
+         */
         public static <OK> @NonNull Predicate<Result<OK>> isErrAnd(@NonNull final Predicate<AnyError> fn) {
             return res -> res.isErrAnd(fn);
         }
 
+        /**
+         * Return a {@link BiConsumer} for {@link java.util.stream.Stream#mapMulti(BiConsumer)} that emits
+         * the {@link AnyError} of each {@link Err} and drops {@link Ok} elements.
+         *
+         * @return a {@code mapMulti} extractor for error values
+         */
         public static @NonNull BiConsumer<Result<?>, Consumer<AnyError>> extract() {
             return Result::ifErr;
         }
+        /**
+         * Return a {@link BiConsumer} for {@link java.util.stream.Stream#mapMulti(BiConsumer)} that emits
+         * the {@link AnyError} of each {@link Err} and passes each {@link Ok} value to {@code onOk}.
+         *
+         * @param onOk the consumer invoked for each {@link Ok} value
+         * @param <OK> the ok value type
+         * @return a {@code mapMulti} extractor for error values
+         */
         public static <OK> @NonNull BiConsumer<Result<? extends OK>, Consumer<AnyError>> extractOr(
                 @NonNull final Consumer<OK> onOk) {
             return (res, fnKeep) -> res.consume(fnKeep, onOk::accept);
         }
 
+        /**
+         * Return a function delegating to {@link Result#recoverIf(Predicate, Function)}.
+         *
+         * @param testFn the error predicate
+         * @param mapFn the recovery mapping function
+         * @param <OK> the ok value type
+         * @return a function applying {@code res.recoverIf(testFn, mapFn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, Result<OK>> recoverIf(
                 @NonNull final Predicate<AnyError> testFn, @NonNull final Function<AnyError, OK> mapFn) {
             return res -> res.recoverIf(testFn, mapFn);
         }
 
+        /**
+         * Return a function delegating to {@link Result#flatRecover(Function)}.
+         *
+         * @param fn the recovery mapping function
+         * @param <OK> the ok value type
+         * @return a function applying {@code res.flatRecover(fn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, Result<OK>> flatRecover(@NonNull final Function<AnyError, Result<OK>> fn) {
             return res -> res.flatRecover(fn);
         }
 
+        /**
+         * Return a consumer delegating to {@link Result#ifErr(Consumer)}.
+         *
+         * @param fn the error consumer
+         * @param <OK> the ok value type
+         * @return a consumer invoking {@code res.ifErr(fn)}
+         */
         public static <OK> @NonNull Consumer<Result<OK>> ifErr(@NonNull final Consumer<AnyError> fn) {
             return res -> res.ifErr(fn);
         }
@@ -548,87 +734,220 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
      * Companion methods that return functions, for use in stream pipelines.
      * <pre>{@code
      * someStream
-     *     .map(Oks.map(o -> fn(o))
+     *     .map(Oks.map(o -> fn(o)))
      *     .filter(Oks.filter(not(o -> o == null)))
      *     .map(Oks.failIf(
      *         o -> o.isEmpty(),
-     *         e -> AnyError.fail("empty string"))
+     *         e -> AnyError.from("empty string")))
      *     .peek(Oks.ifOk(System.out::println));
      * }</pre>
      * Without these methods, the preceding would look like
      * <pre>{@code
      * someStream
-     *     .map(res -> res.mapOk(o -> fn(o)))
-     *     .filter(not(res -> res.filterOk(o -> o == null)))
+     *     .map(res -> res.map(o -> fn(o)))
+     *     .filter(not(res -> res.filter(o -> o == null)))
      *     .map(res -> res.failIf(
      *         o -> o.isEmpty(),
-     *         o -> AnyError.fail("empty string"))
+     *         o -> AnyError.from("empty string")))
      *     .peek(res -> res.ifOk(System.out::println));
      * }</pre>
      * Namely, the text {@code res -> res} is repeated to the point of becoming noise.
      */
     final class Oks {
+        /**
+         * Return a function delegating to {@link Result#map(Function)}.
+         *
+         * @param fn the ok mapping function
+         * @param <OK> the input ok type
+         * @param <Z> the output ok type
+         * @return a function applying {@code res.map(fn)}
+         */
         public static <OK, Z> @NonNull Function<Result<OK>, Result<Z>> map(@NonNull final Function<OK, Z> fn) {
             return res -> res.map(fn);
         }
 
+        /**
+         * Return a predicate delegating to {@link Result#filter(Predicate)}.
+         *
+         * @param fn the ok predicate
+         * @param <OK> the ok value type
+         * @return a predicate testing {@code res.filter(fn)}
+         */
         public static <OK> @NonNull Predicate<Result<OK>> filter(@NonNull final Predicate<OK> fn) {
             return res -> res.filter(fn);
         }
+        /**
+         * Return a predicate delegating to {@link Result#isOkOrPeek(Consumer)}.
+         *
+         * @param fn the error consumer invoked for {@link Err} instances
+         * @param <OK> the ok value type
+         * @return a predicate testing {@code res.isOkOrPeek(fn)}
+         * @deprecated Use {@link #extractOr(Consumer)} with {@link java.util.stream.Stream#mapMulti(BiConsumer)} instead.
+         */
         @Deprecated(forRemoval = true)
         public static <OK> @NonNull Predicate<Result<OK>> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
             return res -> res.isOkOrPeek(fn);
         }
+        /**
+         * Return a predicate delegating to {@link Result#isOkAnd(Predicate)}.
+         *
+         * @param fn the ok predicate
+         * @param <OK> the ok value type
+         * @return a predicate testing {@code res.isOkAnd(fn)}
+         */
         public static <OK> @NonNull Predicate<Result<OK>> isOkAnd(@NonNull final Predicate<OK> fn) {
             return res -> res.isOkAnd(fn);
         }
 
+        /**
+         * Return a {@link BiConsumer} for {@link java.util.stream.Stream#mapMulti(BiConsumer)} that emits
+         * the ok value of each {@link Ok} and drops {@link Err} elements.
+         *
+         * @param <OK> the ok value type
+         * @return a {@code mapMulti} extractor for ok values
+         */
         public static <OK> @NonNull BiConsumer<Result<? extends OK>, Consumer<OK>> extract() {
             return (res, fnKeep) -> res.ifOk(fnKeep::accept);
         }
+        /**
+         * Return a {@link BiConsumer} for {@link java.util.stream.Stream#mapMulti(BiConsumer)} that emits
+         * the ok value of each {@link Ok} and passes each {@link Err}'s error to {@code onErr}.
+         *
+         * @param onErr the consumer invoked for each {@link Err}
+         * @param <OK> the ok value type
+         * @return a {@code mapMulti} extractor for ok values
+         */
         public static <OK> @NonNull BiConsumer<Result<? extends OK>, Consumer<OK>> extractOr(
                 @NonNull final Consumer<AnyError> onErr) {
             return (res, fnKeep) -> res.consume(onErr, fnKeep::accept);
         }
 
+        /**
+         * Return a function delegating to {@link Result#failIf(Predicate, Function)}.
+         *
+         * @param testFn the ok predicate
+         * @param mapFn the error mapping function
+         * @param <OK> the ok value type
+         * @return a function applying {@code res.failIf(testFn, mapFn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, Result<OK>> failIf(
                 @NonNull final Predicate<OK> testFn, @NonNull final Function<OK, AnyError> mapFn) {
             return res -> res.failIf(testFn, mapFn);
         }
+        /**
+         * Return a function delegating to {@link Result#failIfMsg(Predicate, Function)}.
+         *
+         * @param testFn the ok predicate
+         * @param mapFn the error message mapping function
+         * @param <OK> the ok value type
+         * @return a function applying {@code res.failIfMsg(testFn, mapFn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, Result<OK>> failIfMsg(
                 @NonNull final Predicate<OK> testFn, @NonNull final Function<OK, String> mapFn) {
             return res -> res.failIfMsg(testFn, mapFn);
         }
+        /**
+         * Return a function delegating to {@link Result#failIfEx(Predicate, Function)}.
+         *
+         * @param testFn the ok predicate
+         * @param mapFn the exception mapping function
+         * @param <OK> the ok value type
+         * @return a function applying {@code res.failIfEx(testFn, mapFn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, Result<OK>> failIfEx(
                 @NonNull final Predicate<OK> testFn, @NonNull final Function<OK, ? extends Exception> mapFn) {
             return res -> res.failIfEx(testFn, mapFn);
         }
 
+        /**
+         * Return a function delegating to {@link Result#flatMap(Function)}.
+         *
+         * @param fn the flat-mapping function
+         * @param <OK> the input ok type
+         * @param <Z> the output ok type
+         * @return a function applying {@code res.flatMap(fn)}
+         */
         public static <OK, Z> @NonNull Function<Result<OK>, Result<Z>> flatMap(@NonNull final Function<OK, Result<Z>> fn) {
             return res -> res.flatMap(fn);
         }
+        /**
+         * Return a function delegating to {@link Result#flatMapToInt(Function)}.
+         *
+         * @param fn the flat-mapping function
+         * @param <OK> the input ok type
+         * @return a function applying {@code res.flatMapToInt(fn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, IntResult> flatMapToInt(@NonNull Function<OK, IntResult> fn) {
             return res -> res.flatMapToInt(fn);
         }
+        /**
+         * Return a function delegating to {@link Result#flatMapToLong(Function)}.
+         *
+         * @param fn the flat-mapping function
+         * @param <OK> the input ok type
+         * @return a function applying {@code res.flatMapToLong(fn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, LongResult> flatMapToLong(@NonNull Function<OK, LongResult> fn) {
             return res -> res.flatMapToLong(fn);
         }
+        /**
+         * Return a function delegating to {@link Result#flatMapToDouble(Function)}.
+         *
+         * @param fn the flat-mapping function
+         * @param <OK> the input ok type
+         * @return a function applying {@code res.flatMapToDouble(fn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, DoubleResult> flatMapToDouble(@NonNull Function<OK, DoubleResult> fn) {
             return res -> res.flatMapToDouble(fn);
         }
+        /**
+         * Return a function delegating to {@link Result#flatMapToVoid(Function)}.
+         *
+         * @param fn the flat-mapping function
+         * @param <OK> the input ok type
+         * @return a function applying {@code res.flatMapToVoid(fn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, VoidResult> flatMapToVoid(@NonNull Function<OK, VoidResult> fn) {
             return res -> res.flatMapToVoid(fn);
         }
 
+        /**
+         * Return a consumer delegating to {@link Result#ifOk(Consumer)}.
+         *
+         * @param fn the ok consumer
+         * @param <OK> the ok value type
+         * @return a consumer invoking {@code res.ifOk(fn)}
+         */
         public static <OK> @NonNull Consumer<Result<OK>> ifOk(@NonNull final Consumer<OK> fn) {
             return res -> res.ifOk(fn);
         }
+        /**
+         * Return a function delegating to {@link Result#mapToInt(ToIntFunction)}.
+         *
+         * @param fn the mapping function
+         * @param <OK> the input ok type
+         * @return a function applying {@code res.mapToInt(fn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, IntResult> mapToInt(@NonNull ToIntFunction<OK> fn) {
             return res -> res.mapToInt(fn);
         }
+        /**
+         * Return a function delegating to {@link Result#mapToLong(ToLongFunction)}.
+         *
+         * @param fn the mapping function
+         * @param <OK> the input ok type
+         * @return a function applying {@code res.mapToLong(fn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, LongResult> mapToLong(@NonNull ToLongFunction<OK> fn) {
             return res -> res.mapToLong(fn);
         }
+        /**
+         * Return a function delegating to {@link Result#mapToDouble(ToDoubleFunction)}.
+         *
+         * @param fn the mapping function
+         * @param <OK> the input ok type
+         * @return a function applying {@code res.mapToDouble(fn)}
+         */
         public static <OK> @NonNull Function<Result<OK>, DoubleResult> mapToDouble(@NonNull ToDoubleFunction<OK> fn) {
             return res -> res.mapToDouble(fn);
         }

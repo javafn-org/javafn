@@ -39,13 +39,13 @@ public sealed interface AnyError
 	 */
 	@NonNull String message();
 
-	/**
-	 * Render this error tree using custom {@link FormatOptions}.
-	 */
-	default @NonNull String format(@NonNull final FormatOptions options) {
-		Objects.requireNonNull(options, "options must not be null");
-		return formatError(this, options);
-	}
+    /**
+     * Render this error tree using custom {@link FormatOptions}.
+     */
+    default @NonNull String format(@NonNull final FormatOptions options) {
+        Objects.requireNonNull(options, "options must not be null");
+        return formatError(this, options);
+    }
 
 	/* ── Composition (Tree Building) ────────────────────────────────────────────── */
 
@@ -179,6 +179,7 @@ public sealed interface AnyError
 		return AnyErrorException.materializeForThrow(this);
 	}
 
+
 	/**
 	 * Same as {@link #toException()}, guaranteeing a {@link RuntimeException}.
 	 * If {@link #toException()} returns a checked exception, it is wrapped in a stackless
@@ -190,7 +191,7 @@ public sealed interface AnyError
 			return re;
 		}
 		return AnyErrorException.stackless(message(), this, ex);
-	}
+    }
 
 	/**
 	 * @deprecated Use {@link #exception()} to inspect for real exception(s) without fabricating one,
@@ -199,16 +200,16 @@ public sealed interface AnyError
 	@Deprecated(forRemoval = true)
 	default @NonNull Exception except() {
 		return toException();
-	}
+    }
 
-	/**
-	 * @deprecated Use {@link #exception()} to inspect for real exception(s) without fabricating one,
-	 *             or {@link #toRuntimeException()} to explicitly convert this error into an unchecked exception.
-	 */
-	@Deprecated(forRemoval = true)
-	default @NonNull RuntimeException exceptUnchecked() {
-		return toRuntimeException();
-	}
+    /**
+     * @deprecated Use {@link #exception()} to inspect for real exception(s) without fabricating one,
+     *             or {@link #toRuntimeException()} to explicitly convert this error into an unchecked exception.
+     */
+    @Deprecated(forRemoval = true)
+    default @NonNull RuntimeException exceptUnchecked() {
+        return toRuntimeException();
+    }
 
 	/* ── Result Interop ─────────────────────────────────────────────────────────── */
 
@@ -229,6 +230,7 @@ public sealed interface AnyError
 	static @NonNull VoidResult fold(@NonNull final AnyResult<?, ?>... results) {
 		return fold(Arrays.asList(results));
 	}
+
 	/**
 	 * @deprecated Use {@link ResultFold} to fold heterogeneous results while preserving typed values,
 	 * or {@link VoidResult#batch()} + {@link VoidResultBatch#fold()} for a stream of {@link VoidResult}s.
@@ -244,14 +246,36 @@ public sealed interface AnyError
 				.orElseGet(VoidResult::ok);
 	}
 
+	/**
+	 * Create a failed {@link Result} wrapping a formatted {@link StringError}.
+	 *
+	 * @param errorMessage a {@link String#formatted(Object...)} format string
+	 * @param args optional format arguments
+	 * @param <O> the success value type of the returned {@link Result}
+	 * @return a failed {@link Result}
+	 */
 	static <O> @NonNull Result<O> fail(@NonNull @PrintFormat final String errorMessage, final Object... args) {
 		return err(from(errorMessage, args));
 	}
 
+	/**
+	 * Create a failed {@link Result} wrapping an {@link ErrorList} of string error messages.
+	 *
+	 * @param errorMessages the list of error messages
+	 * @param <O> the success value type of the returned {@link Result}
+	 * @return a failed {@link Result}
+	 */
 	static <O> @NonNull Result<O> fail(@NonNull final List<String> errorMessages) {
 		return err(from(errorMessages));
 	}
 
+    /**
+     * Create a failed {@link Result} wrapping an {@link ExceptionError}.
+     *
+     * @param e the exception to wrap
+     * @param <O> the success value type of the returned {@link Result}
+     * @return a failed {@link Result}
+     */
 	static <O> @NonNull Result<O> fail(@NonNull final Exception e) {
 		return err(from(e));
 	}
@@ -261,6 +285,15 @@ public sealed interface AnyError
 		return err(from(e, msgPrefix));
 	}
 
+
+	/**
+	 * Create a failed {@link Result} wrapping an {@link EnumError}.
+	 *
+	 * @param e the enum constant representing the error
+	 * @param <E> the enum type
+	 * @param <O> the success value type of the returned {@link Result}
+	 * @return a failed {@link Result}
+	 */
 	static <E extends Enum<E>, O> @NonNull Result<O> fail(@NonNull final E e) {
 		return err(from(e));
 	}
@@ -270,14 +303,33 @@ public sealed interface AnyError
 		return err(from(e, msgDetails));
 	}
 
+    /**
+     * Create a {@link StringError} from a message (and optional format arguments).
+     *
+     * @param errorMessage a {@link String#formatted(Object...)} format string
+     * @param args optional format arguments
+     * @return a new {@link StringError}
+     */
 	static @NonNull StringError from(@NonNull @PrintFormat final String errorMessage, final Object... args) {
 		return new StringError(errorMessage, args);
 	}
 
+    /**
+     * Create an {@link ErrorList} from a list of string error messages.
+     *
+     * @param errorMessages the list of error messages
+     * @return a new {@link ErrorList}
+     */
 	static @NonNull AnyError from(@NonNull final List<String> errorMessages) {
 		return joined(errorMessages.stream().map(AnyError::from).toList());
 	}
 
+    /**
+     * Create an {@link ExceptionError} from an exception.
+     *
+     * @param e the exception to wrap
+     * @return a new {@link ExceptionError}
+     */
 	static @NonNull ExceptionError from(@NonNull final Exception e) {
 		return new ExceptionError(e);
 	}
@@ -288,6 +340,13 @@ public sealed interface AnyError
 		return msgPrefix == null ? base : base.withContext(msgPrefix);
 	}
 
+    /**
+     * Create an {@link EnumError} from an enum constant.
+     *
+     * @param e the enum constant representing the error
+     * @param <E> the enum type
+     * @return a new {@link EnumError}
+     */
 	static <E extends Enum<E>> @NonNull EnumError<E> from(@NonNull final E e) {
 		return new EnumError<>(e);
 	}
@@ -346,6 +405,12 @@ public sealed interface AnyError
 
 	/* ── Branch Variants (closed — AnyError owns all non-leaf structure) ────────── */
 
+    /**
+     * An {@link AnyError} wrapping another {@link AnyError} with a contextual prefix message.
+     *
+     * @param context the contextual description prepended to {@code err.message()}
+     * @param err the underlying error
+     */
 	record ErrorWithContext(@NonNull String context, @NonNull AnyError err) implements AnyError {
 		public ErrorWithContext {
 			Objects.requireNonNull(context, "context must not be null");
@@ -357,6 +422,11 @@ public sealed interface AnyError
 		@Override public @NonNull Stream<AnyError> walk() { return Stream.concat(Stream.of(this), err.walk()); }
 	}
 
+    /**
+     * An {@link AnyError} aggregating multiple {@link AnyError} instances.
+     *
+     * @param errors the list of aggregated errors
+     */
 	record ErrorList(@NonNull List<AnyError> errors) implements AnyError {
 		public ErrorList {
 			Objects.requireNonNull(errors, "errors must not be null");
@@ -403,6 +473,11 @@ public sealed interface AnyError
 		}
 	}
 
+    /**
+     * An {@link AnyError} carrying a plain string message.
+     *
+     * @param message the error message
+     */
 	record StringError(@NonNull String message) implements LeafError {
 		public StringError {
 			Objects.requireNonNull(message, "message must not be null");
@@ -415,6 +490,11 @@ public sealed interface AnyError
 		@Override public @NonNull String toString() { return message; }
 	}
 
+    /**
+     * An {@link AnyError} wrapping a caught {@link Exception}.
+     *
+     * @param error the wrapped exception
+     */
 	record ExceptionError(@NonNull Exception error) implements LeafError {
 		public ExceptionError {
 			Objects.requireNonNull(error, "error must not be null");
@@ -433,6 +513,11 @@ public sealed interface AnyError
 		@Override public @NonNull String toString() { return message(); }
 	}
 
+    /**
+     * An {@link AnyError} wrapping an {@link Enum} error code.
+     *
+     * @param error the enum constant representing the error
+     */
 	record EnumError<E extends Enum<E>>(@NonNull E error) implements LeafError {
 		public EnumError {
 			Objects.requireNonNull(error, "error must not be null");
