@@ -46,7 +46,7 @@ class OkTest {
     @DisplayName("Ok.mapErr returns this unmodified")
     void testMapErr() {
         var res = Result.ok("success");
-        var mapped = res.mapErr(e -> AnyError.from("new error"));
+        var mapped = res.mapErr(e -> Failure.from("new error"));
         assertSame(res, mapped);
     }
 
@@ -70,10 +70,10 @@ class OkTest {
     @DisplayName("Ok.failIf converts Ok to Err if predicate is true")
     void testFailIf() {
         var res = Result.ok("fail me");
-        var failed = res.failIf(s -> s.contains("fail"), s -> AnyError.from("failed!"));
+        var failed = res.failIf(s -> s.contains("fail"), s -> Failure.from("failed!"));
         assertEquals("failed!", assertErr(failed).message());
 
-        var notFailed = res.failIf(s -> s.contains("success"), s -> AnyError.from("failed!"));
+        var notFailed = res.failIf(s -> s.contains("success"), s -> Failure.from("failed!"));
         assertSame(res, notFailed);
     }
 

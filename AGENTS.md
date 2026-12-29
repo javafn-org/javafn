@@ -9,10 +9,10 @@ Guidance for AI coding assistants working in `javafn` (`org.javafn:javafn`).
 `javafn` is a lightweight Java 17+ functional error-handling library inspired by Rust's `Result` and Scala's `Either`, built to feel like a natural extension of standard Java (alongside `Optional`).
 
 ### Core Modules & Packages
-- **`org.javafn.result`** — Sealed `Result<OK>` sum type plus unboxed specializations (`IntResult`, `LongResult`, `DoubleResult`, `VoidResult`) sharing common contracts (`AnyResult`, `AnyErrVariant`).
-  - **`AnyError` & `AnyErrorException`** — Composable, sealed error tree (`StringError`, `ExceptionError`, `EnumError`, `ErrorWithContext`, `ErrorList`, plus `non-sealed` `CustomError` leaf extension point) and native-Java `Throwable` materialization.
+- **`org.javafn.result`** — Sealed `Result<OK>` sum type (representing a success/`Ok` value or a `Failure`) plus unboxed specializations (`IntResult`, `LongResult`, `DoubleResult`, `VoidResult`) sharing common contracts (`AnyResult`, `AnyErrVariant`).
+  - **`Failure` & `FailureException`** — Composable, sealed error tree (`StringFailure`, `ExceptionFailure`, `EnumFailure`, `ContextualFailure`, `FailureSet`, plus `non-sealed` `CustomFailure` leaf extension point) with storage-time deduplication (`(xN)` occurrence counting) and native-Java `Throwable` materialization.
   - **`Try`** — Checked-exception bridges returning `Result` variants for seamless use in streams and lambdas.
-  - **Batching & Folding** — `ResultBatch` (+ primitive/void variants) for product-type stream collection, and `ResultFold` for accumulating multiple heterogeneous `Result` values into one combined outcome.
+  - **Batching & Folding** — `ResultBatch` (+ primitive/void variants) for product-type stream collection with bounded-memory failure deduplication, and `ResultFold` for accumulating multiple heterogeneous `Result` values into one combined outcome.
   - **`Results` (generated)** — Generated at build time into `build/generated/main/java` by `src/genSrc/java` (`genSrc` Gradle task), extracting JDK parsing utilities (e.g., `parseInt`, `parseLong`, `decode`) and rewriting throws to `Result` returns.
 - **`org.javafn.either`** — Sealed `Either<L, R>` sum type for two equally valid representations without Ok/Err semantics.
 - **`src/testFixtures`** — Framework-agnostic `ResultAssertions` and `EitherAssertions` (throws `AssertionError`, zero test-framework dependencies).
@@ -22,7 +22,7 @@ Guidance for AI coding assistants working in `javafn` (`org.javafn:javafn`).
   - Note: `compileTestJava` and `test` currently enable `--enable-preview` in `build.gradle` (for `SwitchStatementPreview`), while main code stays strictly standard Java 17.
 - **Minimal runtime dependencies:** Only `org.javafn:javafn-utils` at runtime; SpotBugs (`edu.umd.cs.findbugs.annotations`) and JetBrains (`@PrintFormat`) are `compileOnly`.
   - **Classpath quirk:** `edu.umd.cs.findbugs.annotations` (`@NonNull`, `@Nullable`) is `compileOnly` for `main` and `testFixtures`, and is **not** on `testCompileClasspath`. Do not use FindBugs annotations in `src/test/`.
-- **No logging-framework assumptions:** Never depend on or prescribe SLF4J, Log4j2, JUL, or `System.Logger`. Expose clean primitives (`message()`, `exception()`) so callers integrate natively with any logger.
+- **No logging-framework assumptions:** Never depend on or prescribe SLF4J, Log4j2, JUL, or `System.Logger`. Expose clean primitives (`message()`, `exception()`, `exceptionOrNull()`) so callers integrate natively with any logger (e.g., SLF4J `logger.error(asErr.message(), asErr.exceptionOrNull());`, CLI `System.err.println(asErr.message()); asErr.exception().ifPresent(Throwable::printStackTrace);`).
 
 ---
 
@@ -30,19 +30,20 @@ Guidance for AI coding assistants working in `javafn` (`org.javafn:javafn`).
 
 1. **Compile-time, type-safe error handling:** Encode recoverable failure in return types (`Result<T>`) rather than unchecked exceptions or nullable returns. Prefer exhaustive sealed-type pattern matching (`if (res instanceof Ok<T> ok) ... else if (res instanceof Err<T> err) ... else throw Expect.exhaustiveMatchOnSealedType(...)`) over runtime-throwing unwraps (`expectOk` / `expectErr` are deprecated for removal).
 2. **Errors for recovery, exceptions for exceptional state:**
-   - Recoverable/expected failures (validation, I/O, parsing, domain failures) flow as `Result` / `AnyError`.
+   - Recoverable/expected failures (validation, I/O, parsing, domain failures) flow as `Result` / `Failure`.
    - True `java.lang.Error`s and unrecoverable bugs remain uncaught exceptions.
    - **Strict `Exception` boundary:** `javafn` catches and wraps `Exception`, never `Throwable`, so `java.lang.Error` (e.g., `OutOfMemoryError`, `AssertionError`) is never silently swallowed.
 3. **Ergonomics first:**
    - Support both fluent pipelines (`map`, `flatMap`, `recover`, `mapMulti(Oks.extract())`) and imperative early-return blocks (`e.into()`, `e.intoInt()`, etc.) when pipelines become awkward.
    - Keep `null` out of `Result` (`Ok` and `Err` values are both non-null; `null` is rejected).
    - Provide unboxed primitive variants (`IntResult`, `LongResult`, `DoubleResult`, `VoidResult`) so numeric/stream hot paths avoid unnecessary boxing.
-4. **Honest `AnyError` & native Java `Throwable` mechanics:**
-   - `AnyError.message()` is human-readable plain ASCII (using `"  "` indentation and `"- "` bullets — no Unicode box-drawing/bullet symbols) and **never** embeds stack traces.
-   - `CustomError` is strictly a **leaf** extension point; `javafn` owns all branch structure (`ErrorWithContext`, `ErrorList`) and tree rendering.
-   - Distinguish **honest observation** (`Optional<Exception> exception()` — empty when no real exception occurred) from **explicit throwing conversion** (`toException()` / `toRuntimeException()`).
-   - Delegate stack-trace rendering to standard JVM `Throwable` mechanics: use `writableStackTrace = false` (`AnyErrorException.stackless`) when wrapping real exception(s) via `cause` / `Suppressed`, and capture a stack trace only when fabricating an exception for a non-exception `AnyError`.
-5. **Backward-compatible evolution & deprecation policy:** Prefer `@Deprecated(forRemoval = true)` compatibility delegates when evolving public APIs so downstream production consumers can migrate incrementally. **Retain all deprecated APIs until the next major version bump** — never delete deprecated public methods or bump versions unless explicitly instructed by the maintainer.
+4. **Honest `Failure`, deduplication, & native Java `Throwable` mechanics:**
+   - `Failure.message()` is human-readable plain ASCII (using `"  "` indentation and `"- "` bullets — no Unicode box-drawing/bullet symbols) and **never** embeds stack traces.
+   - `CustomFailure` is strictly a **leaf** extension point; `javafn` owns all branch structure (`ContextualFailure`, `FailureSet`) and tree rendering.
+   - **Storage-time deduplication:** `FailureSet`, `Failure.joined(...)`, `Failure.joining()`, `ResultFold`, and all `*ResultBatch` collectors collapse identical failures during collection using occurrence counts formatted as `(xN)` (e.g., `IOException: Connection refused (x1000)`). `ExceptionFailure` uses value equality on `(exceptionClass, exceptionMessage, causeClass, causeMessage)` (ignoring `Suppressed`). Single-unique `FailureSet`s render inline without a lone bullet.
+   - Distinguish **honest observation** (`Optional<Exception> exception()` / `@Nullable Exception exceptionOrNull()` — empty/`null` for 0 real exceptions, exact unwrapped `Exception` for 1, stackless `FailureException` with `cause` + `Suppressed` for 2+) from **explicit throwing conversion** (`toException()` / `toRuntimeException()`).
+   - Delegate stack-trace rendering to standard JVM `Throwable` mechanics: use `writableStackTrace = false` (`FailureException.stackless`) when wrapping real exception(s) via `cause` / `Suppressed`, and capture a stack trace only when fabricating an exception for a pure non-exception `Failure`.
+5. **Versioning & deprecation policy:** Any minor version bump (e.g., `2.5.0`) is treated as breaking for downstream libraries recompiling against that branch; prefer `@Deprecated(forRemoval = true)` compatibility delegates where appropriate, and never delete deprecated public methods or bump versions unless explicitly instructed by the maintainer.
 
 ---
 
@@ -53,9 +54,9 @@ Follow these conventions when writing or editing Java code in this repository:
 - **Immutability & `final` everywhere:** Mark parameters, local variables, catch variables, and fields `final` wherever possible. Return unmodifiable copies (`List.copyOf(...)`) for collection fields/records.
 - **Parameter naming when shadowing fields:** Prefix constructor/method parameters with an underscore (`_arg`) and assign directly (`arg = _arg;`) rather than writing `this.arg = arg;` — e.g.:
   ```java
-  public AnyErrorException(@NonNull final AnyError _error) {
-      super(Objects.requireNonNull(_error, "error must not be null").message());
-      error = _error;
+  public FailureException(@NonNull final Failure _failure) {
+      super(Objects.requireNonNull(_failure, "failure must not be null").message());
+      failure = _failure;
   }
   ```
 - **Nullability annotations (main & testFixtures):** Annotate public/package-private APIs with `@NonNull` and `@Nullable` (`edu.umd.cs.findbugs.annotations.*`) and validate non-null inputs explicitly (`Objects.requireNonNull(...)`). Annotate format strings with `@PrintFormat` (`org.intellij.lang.annotations.PrintFormat`).
@@ -74,7 +75,7 @@ Follow these conventions when writing or editing Java code in this repository:
 - **Parity across Result variants:** Changes to `AnyResult`, `AnyErrVariant`, or `Result` APIs typically need corresponding updates across `IntResult`, `LongResult`, `DoubleResult`, and `VoidResult` (and `ResultAssertions` / `ResultBatch` / `ResultFold` where applicable).
 - **Testing style:**
   - Use JUnit 5 (`org.junit.jupiter.api.*`) with clear `@DisplayName` descriptions.
-  - Organize large test suites into **separate top-level test classes** (e.g., `AnyErrorTest`, `AnyErrorTraversalTest`, `AnyErrorFormattingTest`, `AnyErrorExceptionTest`; `ResultTest`, `OkTest`, `ErrTest`, `ResultBatchTest`) rather than JUnit 5 `@Nested` inner classes.
+  - Organize large test suites into **separate top-level test classes** (e.g., `FailureTest`, `FailureTraversalTest`, `FailureFormattingTest`, `FailureExceptionTest`, `FailureDeduplicationTest`; `ResultTest`, `OkTest`, `ErrTest`, `ResultBatchTest`) rather than JUnit 5 `@Nested` inner classes.
   - Use `ResultAssertions` (`assertOk`, `assertErr`) and `EitherAssertions` in tests instead of deprecated `expect*` methods.
   - Keep `:compileTestJava` free of deprecation warnings (only use `@SuppressWarnings("removal")` on tests explicitly verifying deprecated compatibility behavior).
 
@@ -83,7 +84,7 @@ Follow these conventions when writing or editing Java code in this repository:
 ## 4. Build, Code Generation & Verification
 
 - **Build & run all tests:** `./gradlew test` (automatically runs `:genSrc` before `:compileJava`).
-- **Run targeted tests:** `./gradlew test --tests "org.javafn.result.AnyErrorTest"`
+- **Run targeted tests:** `./gradlew test --tests "org.javafn.result.FailureTest"`
 - **Code generation (`src/genSrc/java`):**
   - `GenerateCore` downloads/parses JDK 17 sources (`JdkSourceDownloader` + JavaParser) and generates `build/generated/main/java/org/javafn/result/Results.java`.
   - Never hand-edit files under `build/generated/`; modify `src/genSrc/java/org/javafn/codeGen/` instead.

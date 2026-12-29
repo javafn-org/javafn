@@ -51,10 +51,10 @@ class ResultFoldTest {
     }
 
     @Test
-    @DisplayName("single error returns that exact AnyError without wrapping in ErrorList")
+    @DisplayName("single error returns that exact Failure without wrapping in FailureSet")
     void testSingleError() {
         enum MyErr { BAD }
-        final AnyError expected = AnyError.from(MyErr.BAD);
+        final Failure expected = Failure.from(MyErr.BAD);
 
         final ResultFold fold = ResultFold.create();
         fold.add(Result.ok("ok"));
@@ -89,10 +89,10 @@ class ResultFoldTest {
         fold.add(VoidResult.err("void err"));
 
         final Result<ResultFold.AllOk> res = fold.finish();
-        final AnyError err = assertErr(res);
-        assertInstanceOf(AnyError.ErrorList.class, err);
-        final List<String> messages = ((AnyError.ErrorList) err).errors().stream()
-                .map(AnyError::message)
+        final Failure err = assertErr(res);
+        assertInstanceOf(Failure.FailureSet.class, err);
+        final List<String> messages = ((Failure.FailureSet) err).failures().stream()
+                .map(Failure::message)
                 .toList();
         assertEquals(List.of("obj err", "int err", "long err", "double err", "void err"), messages);
     }
@@ -180,5 +180,20 @@ class ResultFoldTest {
                         : Result.ok(oks.get(min) + ".." + oks.get(max)));
 
         assertEquals("min (10) must not exceed max (5)", assertErr(range).message());
+    }
+
+    @Test
+    @DisplayName("duplicate failures across slots are deduplicated with occurrence counts")
+    void duplicateFailuresAreDeduplicated() {
+        final var fold = ResultFold.create();
+        fold.add(Result.<String>err("missing field"));
+        fold.add(IntResult.err("missing field"));
+        fold.add(VoidResult.err("bad header"));
+
+        final Failure err = fold.finish().optErr().orElseThrow();
+        final var set = assertInstanceOf(Failure.FailureSet.class, err);
+        assertEquals(2, set.uniqueCount());
+        assertEquals(3, set.totalCount());
+        assertEquals("missing field (x2)\nbad header", err.message());
     }
 }

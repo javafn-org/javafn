@@ -148,25 +148,25 @@ public final class ResultAssertions {
 	}
 
 	/**
-	 * Assert that the given {@link AnyResult} is an error variant and return its {@link AnyError}.
+	 * Assert that the given {@link AnyResult} is an error variant and return its {@link Failure}.
 	 *
 	 * @param res the result to assert
-	 * @return the wrapped {@link AnyError}
+	 * @return the wrapped {@link Failure}
 	 * @throws AssertionError if {@code res} is an {@code Ok} variant
 	 */
-	public static @NonNull AnyError assertErr(@NonNull final AnyResult<?, ?> res) {
+	public static @NonNull Failure assertErr(@NonNull final AnyResult<?, ?> res) {
 		return assertErr(res, null);
 	}
 
 	/**
-	 * Assert that the given {@link AnyResult} is an error variant and return its {@link AnyError}.
+	 * Assert that the given {@link AnyResult} is an error variant and return its {@link Failure}.
 	 *
 	 * @param res the result to assert
 	 * @param message optional context message prefixed to the failure message
-	 * @return the wrapped {@link AnyError}
+	 * @return the wrapped {@link Failure}
 	 * @throws AssertionError if {@code res} is an {@code Ok} variant
 	 */
-	public static @NonNull AnyError assertErr(@NonNull final AnyResult<?, ?> res, @Nullable final String message) {
+	public static @NonNull Failure assertErr(@NonNull final AnyResult<?, ?> res, @Nullable final String message) {
 		if (res instanceof AnyErrVariant err) {
 			return err.value();
 		} else {
@@ -175,9 +175,9 @@ public final class ResultAssertions {
 		}
 	}
 
-	private static AssertionError failExpectedOk(@NonNull final AnyError err, @Nullable final String message) {
+	private static AssertionError failExpectedOk(@NonNull final Failure err, @Nullable final String message) {
 		final String prefix = (message == null || message.isEmpty()) ? "" : message + " — ";
-		final Throwable cause = err.exception().orElse(null);
+		final Throwable cause = err.exceptionOrNull();
 		final String detail = prefix + "Expected Ok, but got Err: " + err.message();
 		return cause != null ? new AssertionError(detail, cause) : new AssertionError(detail);
 	}

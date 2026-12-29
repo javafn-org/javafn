@@ -49,7 +49,7 @@ class IntResultCompanionTest {
     @DisplayName("IntResult.Oks.failIf delegates to IntResult.failIf")
     void testOksFailIf() {
         var res = IntResult.ok(123);
-        Function<IntResult, IntResult> failIf = IntResult.Oks.failIf(v -> v > 100, v -> AnyError.from("failed"));
+        Function<IntResult, IntResult> failIf = IntResult.Oks.failIf(v -> v > 100, v -> Failure.from("failed"));
         var result = failIf.apply(res);
         assertErr(result);
     }
@@ -77,7 +77,7 @@ class IntResultCompanionTest {
     @DisplayName("IntResult.Errs.map delegates to IntResult.mapErr")
     void testErrsMap() {
         var res = IntResult.err("fail");
-        Function<IntResult, IntResult> mapper = IntResult.Errs.map(e -> AnyError.from("mapped"));
+        Function<IntResult, IntResult> mapper = IntResult.Errs.map(e -> Failure.from("mapped"));
         var result = mapper.apply(res);
         assertEquals("mapped", assertErr(result).message());
     }
@@ -156,14 +156,14 @@ class IntResultCompanionTest {
 
         final List<String> errsOnly = results.stream()
                 .mapMulti(IntResult.Errs.extract())
-                .map(AnyError::message)
+                .map(Failure::message)
                 .toList();
         assertEquals(List.of("e1", "e2"), errsOnly);
 
         final List<Integer> seenOks = new ArrayList<>();
         final List<String> errsWithSideEffect = results.stream()
                 .mapMulti(IntResult.Errs.extractOr(seenOks::add))
-                .map(AnyError::message)
+                .map(Failure::message)
                 .toList();
         assertEquals(List.of("e1", "e2"), errsWithSideEffect);
         assertEquals(List.of(1, 2), seenOks);

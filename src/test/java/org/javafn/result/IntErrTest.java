@@ -29,7 +29,7 @@ class IntErrTest {
     @DisplayName("IntErr.mapErr applies function to error value")
     void testMapErr() {
         var res = IntResult.err("fail");
-        var mapped = res.mapErr(e -> AnyError.from("mapped error"));
+        var mapped = res.mapErr(e -> Failure.from("mapped error"));
         assertEquals("mapped error", assertErr(mapped).message());
     }
 
@@ -120,7 +120,7 @@ class IntErrTest {
     @Test
     @DisplayName("IntErr.intoLong/Double creates specialized results")
     void testIntoSpecialized() {
-        var res = new IntResult.Err(AnyError.from("fail"));
+        var res = new IntResult.Err(Failure.from("fail"));
         
         assertEquals("fail", assertErr(res.into()).message());
 

@@ -10,7 +10,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class AnyErrorTraversalTest {
+class FailureTraversalTest {
 
     enum HttpCode {
         BAD_REQUEST,
@@ -23,14 +23,14 @@ class AnyErrorTraversalTest {
         FORBIDDEN
     }
 
-    record AuditError(String auditId, String detail) implements AnyError.CustomError {
+    record AuditError(String auditId, String detail) implements Failure.CustomFailure {
         @Override
         public String message() {
             return "[" + auditId + "] " + detail;
         }
     }
 
-    record ExceptionCarryingCustomError(String tag, Exception cause) implements AnyError.CustomError {
+    record ExceptionCarryingCustomFailure(String tag, Exception cause) implements Failure.CustomFailure {
         @Override
         public String message() {
             return tag + ": " + cause.getMessage();
@@ -47,16 +47,16 @@ class AnyErrorTraversalTest {
     // -----------------------------------------------------------------------
 
     @Test
-    @DisplayName("walk() visits single leaf and nested ErrorWithContext/ErrorList trees in strict pre-order")
+    @DisplayName("walk() visits single leaf and nested ContextualFailure/FailureSet trees in strict pre-order")
     void testWalkPreOrder() {
-        var leaf1 = AnyError.from("leaf-1");
+        var leaf1 = Failure.from("leaf-1");
         assertEquals(List.of(leaf1), leaf1.walk().toList());
 
-        var leaf2 = AnyError.from(HttpCode.NOT_FOUND);
+        var leaf2 = Failure.from(HttpCode.NOT_FOUND);
         var leaf3 = new AuditError("AUD-1", "missing signature");
         var innerCtx = leaf2.withContext("inner");
-        var innerList = AnyError.joined(innerCtx, leaf3);
-        var outerList = AnyError.joined(leaf1, innerList);
+        var innerList = Failure.joined(innerCtx, leaf3);
+        var outerList = Failure.joined(leaf1, innerList);
         var root = outerList.withContext("root");
 
         assertEquals(
@@ -66,16 +66,16 @@ class AnyErrorTraversalTest {
     }
 
     @Test
-    @DisplayName("leaves() returns only LeafError nodes in pre-order, skipping branch nodes")
+    @DisplayName("leaves() returns only LeafFailure nodes in pre-order, skipping branch nodes")
     void testLeaves() {
-        var strErr = AnyError.from("plain");
-        var exErr = AnyError.from(new IOException("disk"));
-        var enumErr = AnyError.from(HttpCode.BAD_REQUEST);
+        var strErr = Failure.from("plain");
+        var exErr = Failure.from(new IOException("disk"));
+        var enumErr = Failure.from(HttpCode.BAD_REQUEST);
         var customErr = new AuditError("AUD-2", "invalid hash");
 
-        var tree = AnyError.joined(
+        var tree = Failure.joined(
                 strErr.withContext("step 1"),
-                AnyError.joined(
+                Failure.joined(
                         exErr.withContext("read").withContext("step 2"),
                         enumErr
                 ).withContext("nested"),
@@ -90,38 +90,38 @@ class AnyErrorTraversalTest {
     // -----------------------------------------------------------------------
 
     @Test
-    @DisplayName("findAll and findFirst match concrete variants, CustomError subtypes, and super-interfaces")
+    @DisplayName("findAll and findFirst match concrete variants, CustomFailure subtypes, and super-interfaces")
     void testFindAllAndFindFirst() {
-        var str1 = AnyError.from("first string");
-        var str2 = AnyError.from("second string");
+        var str1 = Failure.from("first string");
+        var str2 = Failure.from("second string");
         var audit1 = new AuditError("AUD-1", "first audit");
         var audit2 = new AuditError("AUD-2", "second audit");
-        var enumErr = AnyError.from(HttpCode.CONFLICT);
+        var enumErr = Failure.from(HttpCode.CONFLICT);
 
         var ctx1 = str1.withContext("c1");
-        var innerList = AnyError.joined(audit1, str2);
-        var rootList = AnyError.joined(ctx1, innerList, enumErr, audit2);
+        var innerList = Failure.joined(audit1, str2);
+        var rootList = Failure.joined(ctx1, innerList, enumErr, audit2);
         var root = rootList.withContext("root");
 
         // Concrete leaf variant
-        assertEquals(List.of(str1, str2), root.findAll(AnyError.StringError.class).toList());
-        assertEquals(Optional.of(str1), root.findFirst(AnyError.StringError.class));
+        assertEquals(List.of(str1, str2), root.findAll(Failure.StringFailure.class).toList());
+        assertEquals(Optional.of(str1), root.findFirst(Failure.StringFailure.class));
 
-        // CustomError subtype and CustomError interface
+        // CustomFailure subtype and CustomFailure interface
         assertEquals(List.of(audit1, audit2), root.findAll(AuditError.class).toList());
         assertEquals(Optional.of(audit1), root.findFirst(AuditError.class));
-        assertEquals(List.of(audit1, audit2), root.findAll(AnyError.CustomError.class).toList());
+        assertEquals(List.of(audit1, audit2), root.findAll(Failure.CustomFailure.class).toList());
 
         // Branch variants
-        assertEquals(List.of(root, ctx1), root.findAll(AnyError.ErrorWithContext.class).toList());
-        assertEquals(List.of(rootList, innerList), root.findAll(AnyError.ErrorList.class).toList());
+        assertEquals(List.of(root, ctx1), root.findAll(Failure.ContextualFailure.class).toList());
+        assertEquals(List.of(rootList, innerList), root.findAll(Failure.FailureSet.class).toList());
 
-        // Super-interface LeafError matches leaves()
-        assertEquals(root.leaves().toList(), root.findAll(AnyError.LeafError.class).toList());
+        // Super-interface LeafFailure matches leaves()
+        assertEquals(root.leaves().toList(), root.findAll(Failure.LeafFailure.class).toList());
 
         // Absent type
-        assertEquals(List.of(), root.findAll(AnyError.ExceptionError.class).toList());
-        assertTrue(root.findFirst(AnyError.ExceptionError.class).isEmpty());
+        assertEquals(List.of(), root.findAll(Failure.ExceptionFailure.class).toList());
+        assertTrue(root.findFirst(Failure.ExceptionFailure.class).isEmpty());
 
         // Null guard
         assertThrows(NullPointerException.class, () -> root.findAll(null));
@@ -135,9 +135,9 @@ class AnyErrorTraversalTest {
     @Test
     @DisplayName("exceptions() returns empty stream when tree contains no exceptions")
     void testExceptionsEmpty() {
-        var tree = AnyError.joined(
-                AnyError.from("no exception here"),
-                AnyError.from(HttpCode.BAD_REQUEST),
+        var tree = Failure.joined(
+                Failure.from("no exception here"),
+                Failure.from(HttpCode.BAD_REQUEST),
                 new AuditError("AUD-3", "clean")
         ).withContext("validation");
 
@@ -152,12 +152,12 @@ class AnyErrorTraversalTest {
         var iae = new IllegalArgumentException("bad arg");
         var io = new IOException("connection reset");
 
-        var tree = AnyError.joined(
-                AnyError.from("header"),
-                AnyError.from(fnf).withContext("open file"),
-                AnyError.joined(
-                        AnyError.from(iae),
-                        AnyError.from(io).withContext("socket")
+        var tree = Failure.joined(
+                Failure.from("header"),
+                Failure.from(fnf).withContext("open file"),
+                Failure.joined(
+                        Failure.from(iae),
+                        Failure.from(io).withContext("socket")
                 ).withContext("io batch")
         ).withContext("job");
 
@@ -180,10 +180,10 @@ class AnyErrorTraversalTest {
     }
 
     @Test
-    @DisplayName("exceptions() includes exceptions surfaced by CustomError overriding ownException()")
-    void testCustomErrorOwnException() {
+    @DisplayName("exceptions() includes exceptions surfaced by CustomFailure overriding ownException()")
+    void testCustomFailureOwnException() {
         var io = new IOException("custom io");
-        var custom = new ExceptionCarryingCustomError("storage", io);
+        var custom = new ExceptionCarryingCustomFailure("storage", io);
         var tree = custom.withContext("while saving");
 
         assertEquals(List.of(io), tree.exceptions().toList());
@@ -197,13 +197,13 @@ class AnyErrorTraversalTest {
     @Test
     @DisplayName("findEnums and findEnum filter by requested enum class in pre-order across nested trees")
     void testFindEnumsAndFindEnum() {
-        var tree = AnyError.joined(
-                AnyError.from("non-enum"),
-                AnyError.from(AuthCode.EXPIRED_TOKEN).withContext("auth"),
-                AnyError.joined(
-                        AnyError.from(HttpCode.NOT_FOUND),
-                        AnyError.from(AuthCode.FORBIDDEN),
-                        AnyError.from(HttpCode.CONFLICT).withContext("write")
+        var tree = Failure.joined(
+                Failure.from("non-enum"),
+                Failure.from(AuthCode.EXPIRED_TOKEN).withContext("auth"),
+                Failure.joined(
+                        Failure.from(HttpCode.NOT_FOUND),
+                        Failure.from(AuthCode.FORBIDDEN),
+                        Failure.from(HttpCode.CONFLICT).withContext("write")
                 ).withContext("request")
         ).withContext("gateway");
 
@@ -214,7 +214,7 @@ class AnyErrorTraversalTest {
         assertEquals(Optional.of(AuthCode.EXPIRED_TOKEN), tree.findEnum(AuthCode.class));
 
         // Enum type not present in tree
-        var stringOnly = AnyError.from("just text");
+        var stringOnly = Failure.from("just text");
         assertEquals(List.of(), stringOnly.findEnums(HttpCode.class).toList());
         assertTrue(stringOnly.findEnum(HttpCode.class).isEmpty());
 

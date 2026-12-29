@@ -50,7 +50,7 @@ class ResultCompanionTest {
     @DisplayName("Oks.failIf delegates to Result.failIf")
     void testOksFailIf() {
         var res = Result.ok("fail me");
-        Function<Result<String>, Result<String>> failIf = Result.Oks.failIf(s -> s.contains("fail"), s -> AnyError.from("failed"));
+        Function<Result<String>, Result<String>> failIf = Result.Oks.failIf(s -> s.contains("fail"), s -> Failure.from("failed"));
         var result = failIf.apply(res);
         assertErr(result);
     }
@@ -78,7 +78,7 @@ class ResultCompanionTest {
     @DisplayName("Errs.map delegates to Result.mapErr")
     void testErrsMap() {
         var res = Result.<String>err("fail");
-        Function<Result<String>, Result<String>> mapper = Result.Errs.map(e -> AnyError.from("mapped"));
+        Function<Result<String>, Result<String>> mapper = Result.Errs.map(e -> Failure.from("mapped"));
         var result = mapper.apply(res);
         assertEquals("mapped", assertErr(result).message());
     }
@@ -175,14 +175,14 @@ class ResultCompanionTest {
 
         final List<String> errsOnly = results.stream()
                 .mapMulti(Result.Errs.extract())
-                .map(AnyError::message)
+                .map(Failure::message)
                 .toList();
         assertEquals(List.of("e1", "e2"), errsOnly);
 
         final List<String> seenOks = new ArrayList<>();
         final List<String> errsWithSideEffect = results.stream()
                 .mapMulti(Result.Errs.extractOr(seenOks::add))
-                .map(AnyError::message)
+                .map(Failure::message)
                 .toList();
         assertEquals(List.of("e1", "e2"), errsWithSideEffect);
         assertEquals(List.of("a", "b"), seenOks);
@@ -193,14 +193,14 @@ class ResultCompanionTest {
     void testErrsExtractWildcard() {
         final Stream<Result<? extends CharSequence>> s1 = Stream.of(
                 Result.ok("hello"), Result.err("bad"));
-        assertEquals(List.of("bad"), s1.mapMulti(Result.Errs.extract()).map(AnyError::message).toList());
+        assertEquals(List.of("bad"), s1.mapMulti(Result.Errs.extract()).map(Failure::message).toList());
 
         final List<Integer> okLengths = new ArrayList<>();
         final Stream<Result<? extends CharSequence>> s2 = Stream.of(
                 Result.ok("hello"), Result.err("bad"));
         final List<String> errs = s2
                 .mapMulti(Result.Errs.extractOr(cs -> okLengths.add(cs.length())))
-                .map(AnyError::message)
+                .map(Failure::message)
                 .toList();
         assertEquals(List.of("bad"), errs);
         assertEquals(List.of(5), okLengths);

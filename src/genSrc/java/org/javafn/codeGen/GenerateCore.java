@@ -86,7 +86,7 @@ public class GenerateCore {
                     {
                         final Result<String> _nm = requireNonNull(nm, "nm")
                                 .failIf(String::isEmpty,
-                                        emptyString -> AnyError.from("Zero length string"));
+                                        emptyString -> Failure.from("Zero length string"));
                         if (_nm instanceof Result.Err<?> err) return err.into();
                     }
 
@@ -224,18 +224,18 @@ public class GenerateCore {
                 if (name.startsWith("for") || name.startsWith("from")) {
                     // Update access to public static
                     method.setModifiers(Modifier.Keyword.STATIC);
-                    method.setType("AnyError");
+                    method.setType("Failure");
                     method.getThrownExceptions().clear();
 
-                    // Transform constructors new NumberFormatException(...) -> AnyError.from(...)
+                    // Transform constructors new NumberFormatException(...) -> Failure.from(...)
                     method.findAll(ObjectCreationExpr.class).forEach(creation -> {
                         if (creation.getType().getNameAsString().equals("NumberFormatException")) {
-                            MethodCallExpr anyErrorFrom = new MethodCallExpr(
-                                    new NameExpr("AnyError"),
+                            MethodCallExpr failureFrom = new MethodCallExpr(
+                                    new NameExpr("Failure"),
                                     "from",
                                     creation.getArguments()
                             );
-                            creation.replace(anyErrorFrom);
+                            creation.replace(failureFrom);
                         }
                     });
 

@@ -35,8 +35,8 @@ class AnyResultTest {
     static final VoidResult.Unit OK_UNIT = VoidResult.Unit.NIL;
 
     static final String ERR_MESSAGE = "any result error";
-    static final AnyError ERR = AnyError.from(ERR_MESSAGE);
-    static final AnyError MAPPED_ERR = AnyError.from("mapped error");
+    static final Failure ERR = Failure.from(ERR_MESSAGE);
+    static final Failure MAPPED_ERR = Failure.from("mapped error");
 
     // -----------------------------------------------------------------------
     // Lists of every implementation type, for both variants
@@ -138,8 +138,8 @@ class AnyResultTest {
     // filterErr / isErrAnd
     // -----------------------------------------------------------------------
 
-    static final Predicate<AnyError> ERR_MATCHES = e -> e.message().equals(ERR_MESSAGE);
-    static final Predicate<AnyError> ERR_DOES_NOT_MATCH = e -> e.message().equals("something else");
+    static final Predicate<Failure> ERR_MATCHES = e -> e.message().equals(ERR_MESSAGE);
+    static final Predicate<Failure> ERR_DOES_NOT_MATCH = e -> e.message().equals("something else");
 
     @ParameterizedTest
     @MethodSource("oks")
@@ -217,7 +217,7 @@ class AnyResultTest {
     // mapErr
     // -----------------------------------------------------------------------
 
-    static final Function<AnyError, AnyError> MAP_ERR = e -> MAPPED_ERR;
+    static final Function<Failure, Failure> MAP_ERR = e -> MAPPED_ERR;
 
     @ParameterizedTest
     @MethodSource("oks")
@@ -245,7 +245,7 @@ class AnyResultTest {
     @DisplayName("ifErr performs no operation and returns this for every Ok implementation")
     void ifErrNoOpForOk(AnyResult<?, ?> res) {
         boolean[] invoked = { false };
-        Consumer<AnyError> fn = e -> invoked[0] = true;
+        Consumer<Failure> fn = e -> invoked[0] = true;
         AnyResult<?, ?> returned = res.ifErr(fn);
         assertSame(res, returned);
         assertFalse(invoked[0]);
@@ -256,7 +256,7 @@ class AnyResultTest {
     @DisplayName("ifErr applies the consumer and returns this for every Err implementation")
     void ifErrAppliesConsumerForErr(AnyResult<?, ?> res) {
         boolean[] invoked = { false };
-        Consumer<AnyError> fn = e -> {
+        Consumer<Failure> fn = e -> {
             assertEquals(ERR, e);
             invoked[0] = true;
         };
@@ -271,22 +271,23 @@ class AnyResultTest {
 
     @ParameterizedTest
     @MethodSource("errs")
-    @DisplayName("AnyErrVariant delegates exception(), toException(), and toRuntimeException() for StringError")
-    void anyErrVariantExceptionDelegationForStringError(AnyResult<?, ?> res) {
+    @DisplayName("AnyErrVariant delegates exception(), toException(), and toRuntimeException() for StringFailure")
+    void anyErrVariantExceptionDelegationForStringFailure(AnyResult<?, ?> res) {
         AnyErrVariant err = assertInstanceOf(AnyErrVariant.class, res);
         assertTrue(err.exception().isEmpty());
+        assertNull(err.exceptionOrNull());
         Exception ex = err.toException();
-        assertInstanceOf(AnyErrorException.class, ex);
+        assertInstanceOf(FailureException.class, ex);
         assertEquals(ERR_MESSAGE, ex.getMessage());
         assertTrue(ex.getStackTrace().length > 0);
         RuntimeException rex = err.toRuntimeException();
-        assertInstanceOf(AnyErrorException.class, rex);
+        assertInstanceOf(FailureException.class, rex);
         assertEquals(ERR_MESSAGE, rex.getMessage());
     }
 
     @Test
-    @DisplayName("AnyErrVariant delegates exception(), toException(), and toRuntimeException() for ExceptionError across all Result types")
-    void anyErrVariantExceptionDelegationForExceptionError() {
+    @DisplayName("AnyErrVariant delegates exception(), toException(), and toRuntimeException() for ExceptionFailure across all Result types")
+    void anyErrVariantExceptionDelegationForExceptionFailure() {
         var checked = new java.io.IOException("disk error");
         List<AnyErrVariant> checkedErrs = List.of(
                 Result.<Exception, String>err(checked),
@@ -297,9 +298,10 @@ class AnyResultTest {
         );
         for (AnyErrVariant err : checkedErrs) {
             assertSame(checked, err.exception().orElseThrow());
+            assertSame(checked, err.exceptionOrNull());
             assertSame(checked, err.toException());
             RuntimeException wrapped = err.toRuntimeException();
-            assertInstanceOf(AnyErrorException.class, wrapped);
+            assertInstanceOf(FailureException.class, wrapped);
             assertSame(checked, wrapped.getCause());
             assertEquals(0, wrapped.getStackTrace().length);
         }
@@ -314,6 +316,7 @@ class AnyResultTest {
         );
         for (AnyErrVariant err : uncheckedErrs) {
             assertSame(unchecked, err.exception().orElseThrow());
+            assertSame(unchecked, err.exceptionOrNull());
             assertSame(unchecked, err.toException());
             assertSame(unchecked, err.toRuntimeException());
         }
@@ -365,17 +368,18 @@ class AnyResultTest {
     }
 
     @Test
-    @DisplayName("contextual err() factories wrap AnyError, Exception, and Enum with formatted context across all Result types")
+    @DisplayName("contextual err() factories wrap Failure, Exception, and Enum with formatted context across all Result types")
     void contextualErrFactoriesAcrossAllResultTypes() {
         var io = new java.io.IOException("disk");
-        var base = AnyError.from("leaf");
+        var base = Failure.from("leaf");
 
         // Generic Result<String> infers target type directly without .into()
         Result<String> rEx = Result.err(io, "reading '%s'", "a.txt");
         Result<String> rEnum = Result.err(SampleCode.NOT_FOUND, "id %d", 7);
         Result<String> rAny = Result.err(base, "outer %s", "ctx");
         assertEquals("reading 'a.txt': IOException: disk", assertErr(rEx).message());
-        assertSame(io, assertErr(rEx).exception().orElseThrow().getCause());
+        assertSame(io, assertErr(rEx).exception().orElseThrow());
+        assertSame(io, assertErr(rEx).exceptionOrNull());
         assertEquals("id 7: NOT_FOUND", assertErr(rEnum).message());
         assertEquals(java.util.Optional.of(SampleCode.NOT_FOUND), assertErr(rEnum).findEnum(SampleCode.class));
         assertEquals("outer ctx: leaf", assertErr(rAny).message());

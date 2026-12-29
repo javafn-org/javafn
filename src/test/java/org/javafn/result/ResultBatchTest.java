@@ -95,7 +95,7 @@ class ResultBatchTest {
         );
 
         var mapped = batch.map(
-                err -> AnyError.from("mapped " + err.message()),
+                err -> Failure.from("mapped " + err.message()),
                 String::toUpperCase
         );
 
@@ -111,7 +111,7 @@ class ResultBatchTest {
                 Result.err("err1")
         );
 
-        var mapped = batch.mapErrs(err -> AnyError.from("mapped " + err.message()));
+        var mapped = batch.mapErrs(err -> Failure.from("mapped " + err.message()));
 
         assertEquals(List.of("ok1"), mapped.oks());
         assertEquals("mapped err1", mapped.errors().get(0).message());

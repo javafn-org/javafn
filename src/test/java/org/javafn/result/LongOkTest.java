@@ -43,7 +43,7 @@ class LongOkTest {
     @DisplayName("LongOk.mapErr returns this unmodified")
     void testMapErr() {
         var res = LongResult.ok(123L);
-        var mapped = res.mapErr(e -> AnyError.from("new error"));
+        var mapped = res.mapErr(e -> Failure.from("new error"));
         assertSame(res, mapped);
     }
 
@@ -67,10 +67,10 @@ class LongOkTest {
     @DisplayName("LongOk.failIf converts Ok to Err if predicate is true")
     void testFailIf() {
         var res = LongResult.ok(123L);
-        var failed = res.failIf(v -> v > 100L, v -> AnyError.from("too large"));
+        var failed = res.failIf(v -> v > 100L, v -> Failure.from("too large"));
         assertEquals("too large", assertErr(failed).message());
 
-        var notFailed = res.failIf(v -> v < 100L, v -> AnyError.from("too small"));
+        var notFailed = res.failIf(v -> v < 100L, v -> Failure.from("too small"));
         assertSame(res, notFailed);
     }
 

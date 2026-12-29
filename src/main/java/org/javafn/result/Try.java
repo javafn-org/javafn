@@ -252,7 +252,7 @@ public class Try {
         try {
             o = fn.get();
         } catch (final Exception e) {
-            return AnyError.fail(e);
+            return Failure.fail(e);
         }
         return Result.ok(o);
     }
@@ -409,7 +409,7 @@ public class Try {
             try {
                 u = fn.map(t);
             } catch (final Exception e) {
-                return AnyError.fail(e);
+                return Failure.fail(e);
             }
             return Result.ok(u);
         };

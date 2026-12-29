@@ -16,7 +16,7 @@
 
 ## Result and Either
 
-The `Result` class is an algebraic type that represents the possibly unsuccessful result of an operation.  Similar to an `Either` in many languages, a `Result` wraps a value of type ERR or of type OK, but never both.  `null` is a valid Ok value, similar to `Optional.empty()`, but the error type will always be non-null.
+The `Result` class is an algebraic type that represents the possibly unsuccessful outcome of an operation — either a **success** (`Result.Ok<OK>`) or a **failure** (`Result.Err<OK>`, wrapping a `Failure`). Similar to an `Either` in many languages, a `Result` holds either a non-null success value of type `OK` or a non-null `Failure`, never both.
 
 ```java
 final String theUrl = "http://localhost:8080/example";
@@ -56,12 +56,15 @@ The following is our proposed usage pattern.
 public Result<Long> testIt() {
     final Integer i; {
         final Result<Integer> res = doCompute();
-        if (res instanceof Err<Integer> e) {
-            return res.into();
+        if (res instanceof Result.Err<Integer> e) {
+            return e.into();
+        } else if (res instanceof Result.Ok<Integer> o) {
+            i = o.value();
+        } else {
+            throw Expect.exhaustiveMatchOnSealedType(Result.class);
         }
-        i = res.expectOk();
     }
-    return ok(i.longValue());
+    return Result.ok(i.longValue());
 }
 ```
 
@@ -84,7 +87,17 @@ final Long sum = userSuppliedNumbers.stream()       // Stream<String>
 
 The only major limitation here is that we can't specify which exceptions we're interested in.  We can't be generic over the types we catch, therefore, the implementation for all functions wraps the call in a `...catch (final Exception x) ...` block that returns the caught exception as an Err.  We _could_ try to catch implementations of `Throwable`, but these are usually a sign that something major is wrong and shouldn't be handled by user code.  We could also accept a `Class` object, then in the catch, test if the caught exception is the one you're interested in and rethrow it otherwise.  This seems like a poor design choice.  Therefore, if you use the methods in `Try`, you will get a Result wrapping any Exception caught.
 
-Note that the Err always wraps an AnyError.  All methods in the Try class return Result objects whose error types are ExceptionErrors.  Therefore, you can be guaranteed that calling `.except()` on the error will give you the exception that was caught, not a newly created RuntimeException.
+Note that every `Err` wraps a `Failure` — a sealed, composable error tree (`StringFailure`, `ExceptionFailure`, `EnumFailure<E>`, `ContextualFailure`, `FailureSet`, plus a `non-sealed` `CustomFailure` leaf extension point). All methods in `Try` return `Result` values whose failures wrap the caught `Exception` in an `ExceptionFailure`.
+
+## Failure Formatting, Deduplication, and Logging
+
+- **Human-readable messages without stack-trace noise:** `failure.message()` formats single-leaf contexts inline (`loading dataset: IOException: disk full`) and nested failure sets with plain ASCII bullets, without embedding stack traces.
+- **Bounded-memory deduplication:** Joining or batching repeated failures (`Failure.joined(...)`, `Failure.joining()`, `ResultFold`, `*ResultBatch`) collapses duplicates at collection time and renders repeat counts as `(xN)` (e.g., `IOException: Connection refused (x1000)`).
+- **Logging & exception idioms** (identical on both `Failure` and `Result.Err<?>`):
+  - **SLF4J:** `logger.error(asErr.message(), asErr.exceptionOrNull());`
+  - **CLI / `System.err`:** `System.err.println(asErr.message()); asErr.exception().ifPresent(Throwable::printStackTrace);`
+  - **Throwing escape hatches:** `asErr.toException()` and `asErr.toRuntimeException()`.
+  - `exception()` / `exceptionOrNull()` return empty/`null` when no real exception occurred, the exact unwrapped `Exception` when 1 occurred, or a stackless `FailureException` carrying the first exception as `cause` and remaining distinct exceptions as `Suppressed` when 2+ occurred.
 
 
 ## Using

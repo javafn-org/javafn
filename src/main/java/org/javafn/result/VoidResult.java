@@ -53,16 +53,16 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
     static @NonNull Ok ok() {return Ok.INSTANCE;}
 
     /**
-     * Create a new {@link Err} wrapping an {@link AnyError}.
+     * Create a new {@link Err} wrapping an {@link Failure}.
      *
      * @param err the error value
      * @return a new {@link Err}
      */
-    static @NonNull Err err(@NonNull final AnyError err) {
+    static @NonNull Err err(@NonNull final Failure err) {
         return new Err(err);
     }
     /**
-     * Create a new {@link Err} wrapping an {@link AnyError} with a formatted context message.
+     * Create a new {@link Err} wrapping an {@link Failure} with a formatted context message.
      *
      * @param err the error value
      * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
@@ -70,7 +70,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @return a new {@link Err} wrapping {@code err} with context
      */
     static @NonNull Err err(
-            @NonNull final AnyError err,
+            @NonNull final Failure err,
             @NonNull @PrintFormat final String contextFormat,
             final Object... args) {
         return new Err(err.withContext(contextFormat, args));
@@ -83,7 +83,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @return a new {@link Err}
      */
     static @NonNull Err err(@NonNull @PrintFormat final String errorMessage, final Object... args) {
-        return new Err(AnyError.from(errorMessage, args));
+        return new Err(Failure.from(errorMessage, args));
     }
     /**
      * Create a new {@link Err} wrapping a list of error messages.
@@ -92,7 +92,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @return a new {@link Err}
      */
     static  @NonNull Err err(@NonNull final List<String> errorMessages) {
-        return new Err(AnyError.from(errorMessages));
+        return new Err(Failure.from(errorMessages));
     }
     /**
      * Create a new {@link Err} wrapping an exception.
@@ -101,7 +101,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @param <E> the exception type
      * @return a new {@link Err}
      */
-    static <E extends Exception> @NonNull Err err(@NonNull final E e) {return new Err(AnyError.from(e));}
+    static <E extends Exception> @NonNull Err err(@NonNull final E e) {return new Err(Failure.from(e));}
     /**
      * Create a new {@link Err} wrapping an exception with a formatted context message.
      *
@@ -115,7 +115,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
             @NonNull final E e,
             @NonNull @PrintFormat final String contextFormat,
             final Object... args) {
-        return new Err(AnyError.from(e, contextFormat, args));
+        return new Err(Failure.from(e, contextFormat, args));
     }
     /**
      * Create a new {@link Err} wrapping an enum value.
@@ -124,7 +124,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @param <E> the enum type
      * @return a new {@link Err}
      */
-    static <E extends Enum<E>> @NonNull Err err(@NonNull final E e) { return new Err(AnyError.from(e)); }
+    static <E extends Enum<E>> @NonNull Err err(@NonNull final E e) { return new Err(Failure.from(e)); }
     /**
      * Create a new {@link Err} wrapping an enum value with a formatted context message.
      *
@@ -138,7 +138,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
             @NonNull final E e,
             @NonNull @PrintFormat final String contextFormat,
             final Object... args) {
-        return new Err(AnyError.from(e, contextFormat, args));
+        return new Err(Failure.from(e, contextFormat, args));
     }
     /**
      * Collect a stream of {@link VoidResult}s into a {@link VoidResultBatch}.
@@ -173,9 +173,9 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @return a Result with the appropriate function applied
      * @param <NEWOK> the type of the ok after applying the function
      */
-    <NEWOK> @NonNull Result<NEWOK> map(@NonNull Function<AnyError, AnyError> fnErr, @NonNull Supplier<NEWOK> fnOk);
+    <NEWOK> @NonNull Result<NEWOK> map(@NonNull Function<Failure, Failure> fnErr, @NonNull Supplier<NEWOK> fnOk);
 
-    @Override default @NonNull VoidResult mapErr(@NonNull Function<AnyError, AnyError> fn) {
+    @Override default @NonNull VoidResult mapErr(@NonNull Function<Failure, Failure> fn) {
         return this;
     }
     @Override default @NonNull VoidResult withContext(final @NonNull @PrintFormat String msgFormat, final Object... args) { return this; }
@@ -234,7 +234,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         return this;
     }
 
-    @Override default @NonNull VoidResult ifErr(@NonNull Consumer<AnyError> fn) {
+    @Override default @NonNull VoidResult ifErr(@NonNull Consumer<Failure> fn) {
         return this;
     }
 
@@ -258,7 +258,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @return a new result with the err value mapped to an ok if this is an err and the supplied predicate matches,
      * otherwise return this unmodified
      */
-    default @NonNull VoidResult recoverIf(@NonNull Predicate<AnyError> testFn) { return this; }
+    default @NonNull VoidResult recoverIf(@NonNull Predicate<Failure> testFn) { return this; }
 
     /**
      * If this result is an ok, apply the supplied predicate, and if that returns true, apply the
@@ -268,7 +268,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @return a new result with the ok value mapped to an err if this is an ok and the supplied predicate matches,
      * otherwise return this unmodified
      */
-    default @NonNull VoidResult failIf(@NonNull BooleanSupplier testFn, @NonNull Supplier<AnyError> mapFn) { return this; }
+    default @NonNull VoidResult failIf(@NonNull BooleanSupplier testFn, @NonNull Supplier<Failure> mapFn) { return this; }
 
     /**
      * Apply the supplied recovery function, which itself returns a {@link VoidResult}, to this result's err value
@@ -279,7 +279,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @return {@code this} if this result is already an {@link Ok}, otherwise the result of applying {@code fn} to the err value
      */
     @NonNull
-    VoidResult flatRecover(@NonNull Function<AnyError, VoidResult> fn);
+    VoidResult flatRecover(@NonNull Function<Failure, VoidResult> fn);
 
     /**
      * Invoke {@code fn} if this is an {@link Ok}, returning its {@link VoidResult}, or propagate the error.
@@ -326,34 +326,29 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
      * @return a value of some common type, produced by applying the appropriate mapping function
      * @param <Z> the result type
      */
-    <Z> @Nullable Z reduce(@NonNull Function<AnyError, Z> fnErr, @NonNull Supplier<Z> fnOk);
+    <Z> @Nullable Z reduce(@NonNull Function<Failure, Z> fnErr, @NonNull Supplier<Z> fnOk);
 
     /**
      * Call the appropriate side effect producing function and do not return anything.
      * @param fnErr the function to apply if this is an Err
      * @param fnOk the function to apply if this is an Ok
      */
-    void consume(Consumer<AnyError> fnErr, Runnable fnOk);
+    void consume(Consumer<Failure> fnErr, Runnable fnOk);
 
     /**
-     * A {@link VoidResult} variant wrapping an {@link AnyError}, obtained via {@link VoidResult#err(AnyError)} and its overloads.
+     * A {@link VoidResult} variant wrapping an {@link Failure}, obtained via {@link VoidResult#err(Failure)} and its overloads.
      *
-     * @param value the wrapped {@link AnyError}
+     * @param value the wrapped {@link Failure}
      */
-    record Err(@NonNull AnyError value) implements VoidResult, AnyErrVariant {
+    record Err(@NonNull Failure value) implements VoidResult, AnyErrVariant {
 
         @Override public boolean isErr() { return true; }
 
         @Override public @NonNull String message() { return value.message(); }
         @Override public @NonNull Optional<Exception> exception() { return value.exception(); }
+        @Override public @Nullable Exception exceptionOrNull() { return value.exceptionOrNull(); }
         @Override public @NonNull Exception toException() { return value.toException(); }
         @Override public @NonNull RuntimeException toRuntimeException() { return value.toRuntimeException(); }
-        @Deprecated(forRemoval = true)
-        @Override public @NonNull Exception except() { return value.except(); }
-        @Deprecated(forRemoval = true)
-        @Override public @NonNull RuntimeException exceptUnchecked() { return value.exceptUnchecked(); }
-        @Deprecated(forRemoval = true)
-        public @NonNull AnyError join(final @NonNull AnyError that) { return value.join(that); }
 
         @Override public <Z> @NonNull Result.Err<Z> into() { return Result.err(value); }
         @Override public @NonNull IntResult.Err intoInt() { return IntResult.err(value); }
@@ -362,13 +357,13 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         @Override public @NonNull VoidResult.Err intoVoid() { return this; }
 
         @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
+        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { fn.accept(value); return false; }
         @Deprecated(forRemoval = true)
-        @Override public @NonNull AnyError expectErr() { return value; }
+        @Override public @NonNull Failure expectErr() { return value; }
 
-        @Override public @NonNull Optional<AnyError> optErr() { return Optional.of(value); }
+        @Override public @NonNull Optional<Failure> optErr() { return Optional.of(value); }
 
-        @Override public <Q> @NonNull Result<Q> map(@NonNull final Function<AnyError, AnyError> fnErr, @NonNull final Supplier<Q> fnOk) {
+        @Override public <Q> @NonNull Result<Q> map(@NonNull final Function<Failure, Failure> fnErr, @NonNull final Supplier<Q> fnOk) {
             return Result.err(fnErr.apply(value));
         }
 
@@ -378,21 +373,21 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         @Override public @NonNull DoubleResult mapToDouble(@NonNull final DoubleSupplier fn) { return DoubleResult.err(value); }
         @Override public Result<Unit> boxed() { return Result.err(value); }
 
-        @Override public @NonNull Err mapErr(@NonNull final Function<AnyError, AnyError> fn) { return err(fn.apply(value)); }
+        @Override public @NonNull Err mapErr(@NonNull final Function<Failure, Failure> fn) { return err(fn.apply(value)); }
         @Override public @NonNull Err withContext(final @NonNull @PrintFormat String msgFormat, final Object... args) {
             return err(value.withContext(msgFormat, args));
         }
 
-        @Override public boolean filterErr(@NonNull final Predicate<AnyError> fn) { return fn.test(value); }
+        @Override public boolean filterErr(@NonNull final Predicate<Failure> fn) { return fn.test(value); }
 
-        @Override public boolean isErrAnd(@NonNull final Predicate<AnyError> fn) { return fn.test(value); }
+        @Override public boolean isErrAnd(@NonNull final Predicate<Failure> fn) { return fn.test(value); }
 
-        @Override public @NonNull VoidResult ifErr(@NonNull final Consumer<AnyError> fn) {
+        @Override public @NonNull VoidResult ifErr(@NonNull final Consumer<Failure> fn) {
             fn.accept(value);
             return this;
         }
 
-        @Override public @NonNull VoidResult recoverIf(@NonNull final Predicate<AnyError> testFn) {
+        @Override public @NonNull VoidResult recoverIf(@NonNull final Predicate<Failure> testFn) {
             if (testFn.test(value)) {
                 return ok();
             }
@@ -405,14 +400,14 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         @Override public @NonNull LongResult flatMapToLong(@NonNull Supplier<LongResult> fn) { return intoLong(); }
         @Override public @NonNull DoubleResult flatMapToDouble(@NonNull Supplier<DoubleResult> fn) { return intoDouble(); }
 
-        @Override public  @NonNull VoidResult flatRecover(@NonNull final Function<AnyError, VoidResult> fn) {
+        @Override public  @NonNull VoidResult flatRecover(@NonNull final Function<Failure, VoidResult> fn) {
             return fn.apply(value);
         }
 
-        @Override public <Z> @Nullable Z reduce(@NonNull final Function<AnyError, Z> fnErr, @NonNull final Supplier<Z> fnOk) {
+        @Override public <Z> @Nullable Z reduce(@NonNull final Function<Failure, Z> fnErr, @NonNull final Supplier<Z> fnOk) {
             return fnErr.apply(value);
         }
-        @Override public void consume(@NonNull final Consumer<AnyError> fnErr, @NonNull final Runnable fnOk) {
+        @Override public void consume(@NonNull final Consumer<Failure> fnErr, @NonNull final Runnable fnOk) {
             fnErr.accept(value);
         }
     }
@@ -430,7 +425,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         @Deprecated(forRemoval = true)
         @Override public @NotNull Unit expectObj() { return Unit.NIL; }
 
-        @Override public <Q> @NonNull Result<Q> map(@NonNull final Function<AnyError, AnyError> fnErr, @NonNull final Supplier<Q> fnOk) {
+        @Override public <Q> @NonNull Result<Q> map(@NonNull final Function<Failure, Failure> fnErr, @NonNull final Supplier<Q> fnOk) {
             return Result.ok(fnOk.get());
         }
 
@@ -441,7 +436,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
 
         @Override public boolean filter(@NonNull final BooleanSupplier fn) { return fn.getAsBoolean(); }
         @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { return true; }
+        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { return true; }
         @Override public boolean isOkAnd(@NonNull final BooleanSupplier fn) { return fn.getAsBoolean(); }
 
         @Override public @NonNull VoidResult ifOk(@NonNull final Runnable fn) {
@@ -449,14 +444,14 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
             return this;
         }
 
-        @Override public @NonNull VoidResult failIf(@NonNull final BooleanSupplier testFn, @NonNull final Supplier<AnyError> mapFn) {
+        @Override public @NonNull VoidResult failIf(@NonNull final BooleanSupplier testFn, @NonNull final Supplier<Failure> mapFn) {
             if (testFn.getAsBoolean()) {
                 return err(mapFn.get());
             }
             return this;
         }
 
-        @Override public @NonNull VoidResult flatRecover(@NonNull final Function<AnyError, VoidResult> fn) {
+        @Override public @NonNull VoidResult flatRecover(@NonNull final Function<Failure, VoidResult> fn) {
             return this;
         }
         @Override public @NonNull VoidResult flatMap(@NonNull final Supplier<VoidResult> fn) { return fn.get(); }
@@ -465,11 +460,11 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         @Override public @NonNull LongResult flatMapToLong(@NonNull Supplier<LongResult> fn) { return fn.get(); }
         @Override public @NonNull DoubleResult flatMapToDouble(@NonNull Supplier<DoubleResult> fn) { return fn.get(); }
 
-        @Override public <Z> @Nullable Z reduce(@NonNull final Function<AnyError, Z> fnErr, @NonNull final Supplier<Z> fnOk) {
+        @Override public <Z> @Nullable Z reduce(@NonNull final Function<Failure, Z> fnErr, @NonNull final Supplier<Z> fnOk) {
             return fnOk.get();
         }
 
-        @Override public void consume(@NonNull final Consumer<AnyError> fnErr, @NonNull final Runnable fnOk) {
+        @Override public void consume(@NonNull final Consumer<Failure> fnErr, @NonNull final Runnable fnOk) {
             fnOk.run();
         }
     }
@@ -491,7 +486,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
          * @param fn the error mapping function
          * @return a function applying {@code res.mapErr(fn)}
          */
-        public static  @NonNull Function<VoidResult, VoidResult> map(@NonNull final Function<AnyError, AnyError> fn) {
+        public static  @NonNull Function<VoidResult, VoidResult> map(@NonNull final Function<Failure, Failure> fn) {
             return res -> res.mapErr(fn);
         }
 
@@ -501,7 +496,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
          * @param fn the error predicate
          * @return a predicate testing {@code res.filterErr(fn)}
          */
-        public static  @NonNull Predicate<VoidResult> filter(@NonNull final Predicate<AnyError> fn) {
+        public static  @NonNull Predicate<VoidResult> filter(@NonNull final Predicate<Failure> fn) {
             return res -> res.filterErr(fn);
         }
         /**
@@ -510,27 +505,27 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
          * @param fn the error predicate
          * @return a predicate testing {@code res.isErrAnd(fn)}
          */
-        public static  @NonNull Predicate<VoidResult> isErrAnd(@NonNull final Predicate<AnyError> fn) {
+        public static  @NonNull Predicate<VoidResult> isErrAnd(@NonNull final Predicate<Failure> fn) {
             return res -> res.isErrAnd(fn);
         }
 
         /**
          * Return a {@link BiConsumer} for {@link java.util.stream.Stream#mapMulti(BiConsumer)} that emits
-         * the {@link AnyError} of each {@link Err} and drops {@link Ok} elements.
+         * the {@link Failure} of each {@link Err} and drops {@link Ok} elements.
          *
          * @return a {@code mapMulti} extractor for error values
          */
-        public static @NonNull BiConsumer<VoidResult, Consumer<AnyError>> extract() {
+        public static @NonNull BiConsumer<VoidResult, Consumer<Failure>> extract() {
             return VoidResult::ifErr;
         }
         /**
          * Return a {@link BiConsumer} for {@link java.util.stream.Stream#mapMulti(BiConsumer)} that emits
-         * the {@link AnyError} of each {@link Err} and invokes {@code onOk} for each {@link Ok}.
+         * the {@link Failure} of each {@link Err} and invokes {@code onOk} for each {@link Ok}.
          *
          * @param onOk the runnable invoked for each {@link Ok}
          * @return a {@code mapMulti} extractor for error values
          */
-        public static @NonNull BiConsumer<VoidResult, Consumer<AnyError>> extractOr(@NonNull final Runnable onOk) {
+        public static @NonNull BiConsumer<VoidResult, Consumer<Failure>> extractOr(@NonNull final Runnable onOk) {
             return (res, fnKeep) -> res.consume(fnKeep, onOk);
         }
 
@@ -541,7 +536,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
          * @return a function applying {@code res.recoverIf(testFn)}
          */
         public static  @NonNull Function<VoidResult, VoidResult> recoverIf(
-                @NonNull final Predicate<AnyError> testFn) {
+                @NonNull final Predicate<Failure> testFn) {
             return res -> res.recoverIf(testFn);
         }
 
@@ -551,7 +546,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
          * @param fn the recovery function
          * @return a function applying {@code res.flatRecover(fn)}
          */
-        public static  @NonNull Function<VoidResult, VoidResult> flatRecover(@NonNull final Function<AnyError, VoidResult> fn) {
+        public static  @NonNull Function<VoidResult, VoidResult> flatRecover(@NonNull final Function<Failure, VoidResult> fn) {
             return res -> res.flatRecover(fn);
         }
 
@@ -561,7 +556,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
          * @param fn the error consumer
          * @return a consumer invoking {@code res.ifErr(fn)}
          */
-        public static  @NonNull Consumer<VoidResult> ifErr(@NonNull final Consumer<AnyError> fn) {
+        public static  @NonNull Consumer<VoidResult> ifErr(@NonNull final Consumer<Failure> fn) {
             return res -> res.ifErr(fn);
         }
 
@@ -600,7 +595,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
          * @deprecated Use {@link Errs#extract()} or {@link VoidResult#batch()} instead.
          */
         @Deprecated(forRemoval = true)
-        public static @NonNull Predicate<VoidResult> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
+        public static @NonNull Predicate<VoidResult> isOkOrPeek(@NonNull final Consumer<Failure> fn) {
             return res -> res.isOkOrPeek(fn);
         }
         /**
@@ -621,7 +616,7 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
          * @return a function applying {@code res.failIf(testFn, mapFn)}
          */
         public static  @NonNull Function<VoidResult, VoidResult> failIf(
-                @NonNull final BooleanSupplier testFn, @NonNull final Supplier<AnyError> mapFn) {
+                @NonNull final BooleanSupplier testFn, @NonNull final Supplier<Failure> mapFn) {
             return res -> res.failIf(testFn, mapFn);
         }
 

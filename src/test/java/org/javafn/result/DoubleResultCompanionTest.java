@@ -49,7 +49,7 @@ class DoubleResultCompanionTest {
     @DisplayName("DoubleResult.Oks.failIf delegates to DoubleResult.failIf")
     void testOksFailIf() {
         var res = DoubleResult.ok(123.4);
-        Function<DoubleResult, DoubleResult> failIf = DoubleResult.Oks.failIf(v -> v > 100.0, v -> AnyError.from("failed"));
+        Function<DoubleResult, DoubleResult> failIf = DoubleResult.Oks.failIf(v -> v > 100.0, v -> Failure.from("failed"));
         var result = failIf.apply(res);
         assertErr(result);
     }
@@ -77,7 +77,7 @@ class DoubleResultCompanionTest {
     @DisplayName("DoubleResult.Errs.map delegates to DoubleResult.mapErr")
     void testErrsMap() {
         var res = DoubleResult.err("fail");
-        Function<DoubleResult, DoubleResult> mapper = DoubleResult.Errs.map(e -> AnyError.from("mapped"));
+        Function<DoubleResult, DoubleResult> mapper = DoubleResult.Errs.map(e -> Failure.from("mapped"));
         var result = mapper.apply(res);
         assertEquals("mapped", assertErr(result).message());
     }
@@ -156,14 +156,14 @@ class DoubleResultCompanionTest {
 
         final List<String> errsOnly = results.stream()
                 .mapMulti(DoubleResult.Errs.extract())
-                .map(AnyError::message)
+                .map(Failure::message)
                 .toList();
         assertEquals(List.of("e1", "e2"), errsOnly);
 
         final List<Double> seenOks = new ArrayList<>();
         final List<String> errsWithSideEffect = results.stream()
                 .mapMulti(DoubleResult.Errs.extractOr(seenOks::add))
-                .map(AnyError::message)
+                .map(Failure::message)
                 .toList();
         assertEquals(List.of("e1", "e2"), errsWithSideEffect);
         assertEquals(List.of(1.5, 2.5), seenOks);

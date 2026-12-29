@@ -43,7 +43,7 @@ class DoubleOkTest {
     @DisplayName("DoubleOk.mapErr returns this unmodified")
     void testMapErr() {
         var res = DoubleResult.ok(123.4);
-        var mapped = res.mapErr(e -> AnyError.from("new error"));
+        var mapped = res.mapErr(e -> Failure.from("new error"));
         assertSame(res, mapped);
     }
 
@@ -67,10 +67,10 @@ class DoubleOkTest {
     @DisplayName("DoubleOk.failIf converts Ok to Err if predicate is true")
     void testFailIf() {
         var res = DoubleResult.ok(123.4);
-        var failed = res.failIf(v -> v > 100.0, v -> AnyError.from("too large"));
+        var failed = res.failIf(v -> v > 100.0, v -> Failure.from("too large"));
         assertEquals("too large", assertErr(failed).message());
 
-        var notFailed = res.failIf(v -> v < 100.0, v -> AnyError.from("too small"));
+        var notFailed = res.failIf(v -> v < 100.0, v -> Failure.from("too small"));
         assertSame(res, notFailed);
     }
 

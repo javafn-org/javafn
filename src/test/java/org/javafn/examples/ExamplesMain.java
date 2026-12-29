@@ -3,7 +3,7 @@ package org.javafn.examples;
 import org.javafn.examples.DomainTypes.Bar;
 import org.javafn.examples.DomainTypes.Foo;
 import org.javafn.examples.DomainTypes.HttpResponse;
-import org.javafn.result.AnyError;
+import org.javafn.result.Failure;
 import org.javafn.either.Either;
 import org.javafn.result.DoubleResult;
 import org.javafn.result.IntResult;
@@ -103,7 +103,7 @@ public class ExamplesMain {
             final Foo foo = asOk.value();
             foo.doFooThings();
         } else if (res instanceof Result.Err<Foo> asErr) {
-            final AnyError err = asErr.value();
+            final Failure err = asErr.value();
             System.err.println("Oh no! " + err.message());
         }
         // snips-end: variant_inspect
@@ -134,7 +134,7 @@ public class ExamplesMain {
 
         // Recover with a fallback operation that can itself fail
         final Result<Bar> maybeRecovered = resBar.flatRecover(err -> {
-            if (err instanceof AnyError.EnumError<?> domainErr &&
+            if (err instanceof Failure.EnumFailure<?> domainErr &&
                     domainErr.error().equals(DomainError.FOO_NOT_FOUND)) {
                 return doWork(new Foo("Try again with good Foo"));
             }
@@ -238,7 +238,7 @@ public class ExamplesMain {
         final Result<Foo> checked = Result.ok(new Foo("hello"))
                 .failIf(
                     not(Foo::isStateValid),
-                    foo -> AnyError.from("validation failed"));
+                    foo -> Failure.from("validation failed"));
         // snips-end: fail_if
     }
 
@@ -271,7 +271,7 @@ public class ExamplesMain {
                 .map(Oks.map(Foo::updateState))
                 .map(Oks.failIf(
                         not(Foo::isStateValid),
-                        foo -> AnyError.from("invalid state")))
+                        foo -> Failure.from("invalid state")))
                 .mapMulti(Oks.extractOr(e -> {
                     if (e.message().contains("fatal")) {
                         System.err.println(e);
@@ -436,10 +436,10 @@ public class ExamplesMain {
                 err -> System.err.println("Failed to close resource: " + err.message()),
                 () -> System.out.println("Success"));
 
-        // failIf on VoidResult uses BooleanSupplier / Supplier<AnyError>
+        // failIf on VoidResult uses BooleanSupplier / Supplier<Failure>
         final VoidResult checked = resResourceClose
             .failIf(resourceFile::exists,
-                    () -> AnyError.from("Close should have deleted the file"));
+                    () -> Failure.from("Close should have deleted the file"));
         // snips-end: void_result
     }
 
@@ -457,29 +457,29 @@ public class ExamplesMain {
         // snips-end: map_to_primitive_todo
     }
 
-    public static void anyError() {
+    public static void failure() {
         // snips-start: any_error
         // From a string (plain or formatted)
-        final AnyError a = AnyError.from("something went wrong");
-        final AnyError b = AnyError.from("code %d, '%s' not found",
+        final Failure a = Failure.from("something went wrong");
+        final Failure b = Failure.from("code %d, '%s' not found",
                 404, "client_requested_file");
 
         // From an exception or enum
-        final AnyError c = AnyError.from(new NumberFormatException("not a number"));
-        final AnyError d = AnyError.from(DomainError.INVALID_INPUT);
+        final Failure c = Failure.from(new NumberFormatException("not a number"));
+        final Failure d = Failure.from(DomainError.INVALID_INPUT);
 
         // Add context or join several errors into one
-        final AnyError contextual = b.withContext("while fetching report");
-        final AnyError combined = AnyError.joined(a, contextual, c);
+        final Failure contextual = b.withContext("while fetching report");
+        final Failure combined = Failure.joined(a, contextual, c);
         final String msg = combined.message();
 
-        // Turn any AnyError into an Err Result (also failInt/failLong/failDouble/failVoid)
+        // Turn any Failure into an Err Result (also failInt/failLong/failDouble/failVoid)
         final Result<String> fail = a.fail();
 
         // Inspect specific error implementations when needed
-        if (c instanceof AnyError.ExceptionError x) {
+        if (c instanceof Failure.ExceptionFailure x) {
             x.error().printStackTrace();
-        } else if (c instanceof AnyError.EnumError<?> e
+        } else if (c instanceof Failure.EnumFailure<?> e
                 && e.error() instanceof DomainError de) {
             de.doDomainSpecificLogging();
         } else {
@@ -488,11 +488,15 @@ public class ExamplesMain {
         // snips-end: any_error
     }
 
-    public static void anyErrorExceptTodo() {
-        // snips-start: any_error_except_todo
-        // TODO — confirm whether AnyError.except() should only be trusted
-        // after a Try operation, and document the contract.
-        // snips-end: any_error_except_todo
+    public static void failureExceptions() {
+        // snips-start: failure_exceptions
+        final Result<Foo> res = doWork();
+        if (res instanceof Result.Err<Foo> asErr) {
+            // SLF4J idiom: logger.error(asErr.message(), asErr.exceptionOrNull());
+            System.err.println(asErr.message());
+            asErr.exception().ifPresent(Throwable::printStackTrace);
+        }
+        // snips-end: failure_exceptions
     }
 
     public static void resultsHelpers() {
@@ -524,15 +528,15 @@ public class ExamplesMain {
             .map(Result::ok)
             .map(Oks.failIf(
                     String::isBlank,
-                    part -> AnyError.from("path part must not be blank")))
+                    part -> Failure.from("path part must not be blank")))
             .map(Oks.failIf(
                 part -> part.contains(".."),
-                part -> AnyError.from("path part cannot contain '..'")))
+                part -> Failure.from("path part cannot contain '..'")))
             // ...
             .collect(Result.batch())
             .reduce((errs, oks) -> errs.isEmpty()
                 ? Result.ok(Path.of(relativePath))
-                : AnyError.joined(errs).fail());
+                : Failure.joined(errs).fail());
         // snips-end: result_batch_from_parts
     }
 
@@ -552,7 +556,7 @@ public class ExamplesMain {
         if (batch.hasErrors()) {
             // Rollback: report all errors, drop the successes
             batch.oks().forEach(Foo::rollback);
-            final Result<List<Foo>> aborted = AnyError
+            final Result<List<Foo>> aborted = Failure
                     .joined(batch.errors()).fail();
         } else {
             // Commit: all succeeded, use the oks
@@ -604,7 +608,7 @@ public class ExamplesMain {
                 .toList();
 
         // Collect only the errors (discarding ok values)
-        final List<AnyError> errors = randomResults().stream()
+        final List<Failure> errors = randomResults().stream()
                 .mapMulti(Result.Errs.extract())
                 .toList();
         // snips-end: filter_map_with_side_effects
@@ -631,11 +635,11 @@ public class ExamplesMain {
                     field(fields, "id").flatMap(Try.toMap(UUID::fromString)));
             final ResultFold.Slot<String> username = fold.add(
                     field(fields, "username")
-                            .failIf(u -> u.length() < 3, u -> AnyError.from("username must be at least 3 chars")));
+                            .failIf(u -> u.length() < 3, u -> Failure.from("username must be at least 3 chars")));
             final ResultFold.IntSlot age = fold.add(
                     field(fields, "age")
                             .flatMapToInt(Results::parseInt)
-                            .failIf(a -> a < 0, a -> AnyError.from("age must be non-negative")));
+                            .failIf(a -> a < 0, a -> Failure.from("age must be non-negative")));
             final ResultFold.DoubleSlot score = fold.add(
                     field(fields, "score").flatMapToDouble(Try.toMapToDouble(Double::parseDouble)));
             final ResultFold.Slot<Optional<LocalDate>> renewalDate = fold.add(

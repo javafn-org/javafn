@@ -7,14 +7,14 @@ import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class AnyErrorFormattingTest {
+class FailureFormattingTest {
 
     enum ValidationCode {
         MISSING_FIELD,
         OUT_OF_RANGE
     }
 
-    record MultilineCustomError(String body) implements AnyError.CustomError {
+    record MultilineCustomFailure(String body) implements Failure.CustomFailure {
         @Override
         public String message() {
             return body;
@@ -24,7 +24,7 @@ class AnyErrorFormattingTest {
     @Test
     @DisplayName("single-leaf context chains render inline separated by ': '")
     void testInlineContextChainOverLeaf() {
-        var err = AnyError.from("connection refused")
+        var err = Failure.from("connection refused")
                 .withContext("connecting to db")
                 .withContext("loading user profile")
                 .withContext("GET /users/42");
@@ -36,12 +36,12 @@ class AnyErrorFormattingTest {
     }
 
     @Test
-    @DisplayName("root ErrorList renders items separated by newlines without bullets")
-    void testRootErrorListUnbulleted() {
-        var err = AnyError.joined(
-                AnyError.from("first error"),
-                AnyError.from(ValidationCode.MISSING_FIELD).withContext("field 'name'"),
-                AnyError.from(new IOException("disk full"))
+    @DisplayName("root FailureSet renders items separated by newlines without bullets")
+    void testRootFailureSetUnbulleted() {
+        var err = Failure.joined(
+                Failure.from("first error"),
+                Failure.from(ValidationCode.MISSING_FIELD).withContext("field 'name'"),
+                Failure.from(new IOException("disk full"))
         );
 
         assertEquals(
@@ -54,11 +54,11 @@ class AnyErrorFormattingTest {
     }
 
     @Test
-    @DisplayName("ErrorWithContext over ErrorList renders a header followed by indented ASCII bullets")
-    void testContextOverErrorList() {
-        var err = AnyError.joined(
-                AnyError.from("missing id"),
-                AnyError.from(ValidationCode.OUT_OF_RANGE).withContext("age")
+    @DisplayName("ContextualFailure over FailureSet renders a header followed by indented ASCII bullets")
+    void testContextOverFailureSet() {
+        var err = Failure.joined(
+                Failure.from("missing id"),
+                Failure.from(ValidationCode.OUT_OF_RANGE).withContext("age")
         ).withContext("validating record");
 
         assertEquals(
@@ -71,11 +71,11 @@ class AnyErrorFormattingTest {
     }
 
     @Test
-    @DisplayName("chained contexts over ErrorList collapse into a single header line")
-    void testChainedContextsOverErrorList() {
-        var err = AnyError.joined(
-                AnyError.from("bad header"),
-                AnyError.from("truncated body")
+    @DisplayName("chained contexts over FailureSet collapse into a single header line")
+    void testChainedContextsOverFailureSet() {
+        var err = Failure.joined(
+                Failure.from("bad header"),
+                Failure.from("truncated body")
         ).withContext("parsing payload").withContext("handling request");
 
         assertEquals(
@@ -88,25 +88,25 @@ class AnyErrorFormattingTest {
     }
 
     @Test
-    @DisplayName("nested contextual ErrorLists indent cleanly at each ErrorWithContext level")
+    @DisplayName("nested contextual FailureSets indent cleanly at each ContextualFailure level")
     void testNestedContextualLists() {
-        var row1 = AnyError.joined(
-                AnyError.from("missing id"),
-                AnyError.from("invalid date")
+        var row1 = Failure.joined(
+                Failure.from("missing id"),
+                Failure.from("invalid date")
         ).withContext("row 1");
 
-        var row2 = AnyError.from("value out of range").withContext("row 2");
+        var row2 = Failure.from("value out of range").withContext("row 2");
 
-        var row3Deep = AnyError.joined(
-                AnyError.from("lat out of bounds"),
-                AnyError.from("lon out of bounds")
+        var row3Deep = Failure.joined(
+                Failure.from("lat out of bounds"),
+                Failure.from("lon out of bounds")
         ).withContext("coordinates");
-        var row3 = AnyError.joined(
+        var row3 = Failure.joined(
                 row3Deep,
-                AnyError.from("unknown CRS")
+                Failure.from("unknown CRS")
         ).withContext("row 3");
 
-        var batch = AnyError.joined(row1, row2, row3).withContext("importing batch");
+        var batch = Failure.joined(row1, row2, row3).withContext("importing batch");
 
         assertEquals(
                 """
@@ -125,17 +125,17 @@ class AnyErrorFormattingTest {
     }
 
     @Test
-    @DisplayName("unlabeled nested ErrorLists visually flatten at the current indentation level")
-    void testUnlabeledNestedErrorListsFlattenVisually() {
-        var inner = AnyError.joined(AnyError.from("b"), AnyError.from("c"));
-        var deeper = AnyError.joined(AnyError.from("d"), AnyError.from("e"));
-        var middle = AnyError.joined(inner, deeper);
-        var root = AnyError.joined(AnyError.from("a"), middle, AnyError.from("f"));
+    @DisplayName("unlabeled nested FailureSets visually flatten at the current indentation level")
+    void testUnlabeledNestedFailureSetsFlattenVisually() {
+        var inner = Failure.joined(Failure.from("b"), Failure.from("c"));
+        var deeper = Failure.joined(Failure.from("d"), Failure.from("e"));
+        var middle = Failure.joined(inner, deeper);
+        var root = Failure.joined(Failure.from("a"), middle, Failure.from("f"));
 
         // Structural AST is still nested
-        var rootList = assertInstanceOf(AnyError.ErrorList.class, root);
-        assertEquals(3, rootList.errors().size());
-        assertInstanceOf(AnyError.ErrorList.class, rootList.errors().get(1));
+        var rootList = assertInstanceOf(Failure.FailureSet.class, root);
+        assertEquals(3, rootList.failures().size());
+        assertInstanceOf(Failure.FailureSet.class, rootList.failures().get(1));
 
         // Rendered output flattens unlabeled lists at root (unbulleted)
         assertEquals(
@@ -149,7 +149,7 @@ class AnyErrorFormattingTest {
                 root.message()
         );
 
-        // And inside a contextual ErrorList (all peers at depth 1 with bullets)
+        // And inside a contextual FailureSet (all peers at depth 1 with bullets)
         var labeled = root.withContext("all checks failed");
         assertEquals(
                 """
@@ -168,11 +168,11 @@ class AnyErrorFormattingTest {
     @DisplayName("multi-line leaf messages align continuation lines cleanly under root, context, and bullets")
     void testMultilineLeafAlignment() {
         // Root leaf via format(): continuation lines stay unindented; CRLF normalized and trailing newlines trimmed
-        var rootLeaf = new MultilineCustomError("line 1\r\nline 2\nline 3\n\n");
-        assertEquals("line 1\nline 2\nline 3", rootLeaf.format(AnyError.FormatOptions.DEFAULT));
+        var rootLeaf = new MultilineCustomFailure("line 1\r\nline 2\nline 3\n\n");
+        assertEquals("line 1\nline 2\nline 3", rootLeaf.format(Failure.FormatOptions.DEFAULT));
 
-        // Unbulleted ErrorWithContext over multi-line leaf: continuation lines indent by one level
-        var ctxLeaf = AnyError.from("line 1\nline 2").withContext("sql error");
+        // Unbulleted ContextualFailure over multi-line leaf: continuation lines indent by one level
+        var ctxLeaf = Failure.from("line 1\nline 2").withContext("sql error");
         assertEquals(
                 """
                 sql error: line 1
@@ -180,10 +180,10 @@ class AnyErrorFormattingTest {
                 ctxLeaf.message()
         );
 
-        // Bulleted multi-line leaf and bulleted contextual multi-line leaf inside ErrorList
-        var list = AnyError.joined(
-                new MultilineCustomError("first line\nsecond line"),
-                AnyError.from("detail 1\ndetail 2").withContext("sub-check")
+        // Bulleted multi-line leaf and bulleted contextual multi-line leaf inside FailureSet
+        var list = Failure.joined(
+                new MultilineCustomFailure("first line\nsecond line"),
+                Failure.from("detail 1\ndetail 2").withContext("sub-check")
         ).withContext("report");
 
         assertEquals(
@@ -197,21 +197,21 @@ class AnyErrorFormattingTest {
         );
 
         // Empty string leaf does not crash
-        assertEquals("ctx: ", AnyError.from("").withContext("ctx").message());
+        assertEquals("ctx: ", Failure.from("").withContext("ctx").message());
     }
 
     @Test
     @DisplayName("format(FormatOptions) applies custom indent and bullet strings and validates non-null arguments")
     void testCustomFormatOptions() {
-        var tree = AnyError.joined(
-                AnyError.from("alpha\nalpha-cont"),
-                AnyError.joined(
-                        AnyError.from("beta"),
-                        AnyError.from("gamma")
+        var tree = Failure.joined(
+                Failure.from("alpha\nalpha-cont"),
+                Failure.joined(
+                        Failure.from("beta"),
+                        Failure.from("gamma")
                 ).withContext("group")
         ).withContext("top");
 
-        var custom = new AnyError.FormatOptions("    ", "* ");
+        var custom = new Failure.FormatOptions("    ", "* ");
         assertEquals(
                 """
                 top:
@@ -224,17 +224,17 @@ class AnyErrorFormattingTest {
         );
 
         assertThrows(NullPointerException.class, () -> tree.format(null));
-        assertThrows(NullPointerException.class, () -> new AnyError.FormatOptions(null, "- "));
-        assertThrows(NullPointerException.class, () -> new AnyError.FormatOptions("  ", null));
+        assertThrows(NullPointerException.class, () -> new Failure.FormatOptions(null, "- "));
+        assertThrows(NullPointerException.class, () -> new Failure.FormatOptions("  ", null));
     }
 
     @Test
-    @DisplayName("message() never embeds stack traces for ExceptionError trees")
+    @DisplayName("message() never embeds stack traces for ExceptionFailure trees")
     void testNoStackTracesInMessage() {
         var ex = new IOException("socket closed");
-        var tree = AnyError.joined(
-                AnyError.from(ex).withContext("reading response"),
-                AnyError.from("retry exhausted")
+        var tree = Failure.joined(
+                Failure.from(ex).withContext("reading response"),
+                Failure.from("retry exhausted")
         ).withContext("http call");
 
         String rendered = tree.message();
@@ -246,6 +246,6 @@ class AnyErrorFormattingTest {
                 rendered
         );
         assertFalse(rendered.contains("\tat "));
-        assertFalse(rendered.contains(AnyErrorFormattingTest.class.getName()));
+        assertFalse(rendered.contains(FailureFormattingTest.class.getName()));
     }
 }

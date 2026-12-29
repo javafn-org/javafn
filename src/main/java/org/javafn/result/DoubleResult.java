@@ -1,6 +1,7 @@
 package org.javafn.result;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
+import edu.umd.cs.findbugs.annotations.Nullable;
 import org.intellij.lang.annotations.PrintFormat;
 import org.jetbrains.annotations.NotNull;
 
@@ -22,7 +23,7 @@ import java.util.stream.Collector;
 import java.util.stream.DoubleStream;
 
 /**
- * A primitive-specialized algebraic sum type representing either an {@link AnyError} ({@link Err}) or an
+ * A primitive-specialized algebraic sum type representing either an {@link Failure} ({@link Err}) or an
  * unboxed {@code double} success value ({@link Ok}).
  *
  * @see Result
@@ -51,16 +52,16 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
     }
 
     /**
-     * Create a new {@link Err} wrapping an {@link AnyError}.
+     * Create a new {@link Err} wrapping an {@link Failure}.
      *
      * @param err the error value
      * @return a new {@link Err} wrapping {@code err}
      */
-    static @NonNull Err err(@NonNull final AnyError err) {
+    static @NonNull Err err(@NonNull final Failure err) {
         return new DoubleResult.Err(err);
     }
     /**
-     * Create a new {@link Err} wrapping an {@link AnyError} with a formatted context message.
+     * Create a new {@link Err} wrapping an {@link Failure} with a formatted context message.
      *
      * @param err the error value
      * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
@@ -68,7 +69,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @return a new {@link Err} wrapping {@code err} with context
      */
     static @NonNull Err err(
-            @NonNull final AnyError err,
+            @NonNull final Failure err,
             @NonNull @PrintFormat final String contextFormat,
             final Object... args) {
         return new Err(err.withContext(contextFormat, args));
@@ -81,7 +82,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @return a new {@link Err}
      */
     static @NonNull Err err(@NonNull @PrintFormat final String errorMessage, final Object... args) {
-        return new Err(AnyError.from(errorMessage, args));
+        return new Err(Failure.from(errorMessage, args));
     }
     /**
      * Create a new {@link Err} wrapping a list of error messages.
@@ -90,7 +91,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @return a new {@link Err}
      */
     static Err err(final List<String> errorMessages) {
-        return new DoubleResult.Err(AnyError.from(errorMessages));
+        return new DoubleResult.Err(Failure.from(errorMessages));
     }
     /**
      * Create a new {@link Err} wrapping an exception.
@@ -99,7 +100,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @param <E> the exception type
      * @return a new {@link Err}
      */
-    static <E extends Exception> @NonNull Err err(@NonNull final E e) {return new Err(AnyError.from(e));}
+    static <E extends Exception> @NonNull Err err(@NonNull final E e) {return new Err(Failure.from(e));}
     /**
      * Create a new {@link Err} wrapping an exception with a formatted context message.
      *
@@ -113,7 +114,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
             @NonNull final E e,
             @NonNull @PrintFormat final String contextFormat,
             final Object... args) {
-        return new Err(AnyError.from(e, contextFormat, args));
+        return new Err(Failure.from(e, contextFormat, args));
     }
     /**
      * Create a new {@link Err} wrapping an enum value.
@@ -122,7 +123,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @param <E> the enum type
      * @return a new {@link Err}
      */
-    static <E extends Enum<E>> @NonNull Err err(@NonNull final E e) { return new Err(AnyError.from(e)); }
+    static <E extends Enum<E>> @NonNull Err err(@NonNull final E e) { return new Err(Failure.from(e)); }
     /**
      * Create a new {@link Err} wrapping an enum value with a formatted context message.
      *
@@ -136,7 +137,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
             @NonNull final E e,
             @NonNull @PrintFormat final String contextFormat,
             final Object... args) {
-        return new Err(AnyError.from(e, contextFormat, args));
+        return new Err(Failure.from(e, contextFormat, args));
     }
 
     @Override default DoubleResult res() { return this; }
@@ -180,9 +181,9 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @param fnOk the function to apply if this is an Ok
      * @return the result with the appropriate function applied
      */
-    DoubleResult map(Function<AnyError, AnyError> fnErr, DoubleUnaryOperator fnOk);
+    DoubleResult map(Function<Failure, Failure> fnErr, DoubleUnaryOperator fnOk);
 
-    @Override default @NotNull DoubleResult mapErr(final @NonNull Function<AnyError, AnyError> fn) { return this; }
+    @Override default @NotNull DoubleResult mapErr(final @NonNull Function<Failure, Failure> fn) { return this; }
     @Override default @NonNull DoubleResult withContext(final @NonNull @PrintFormat String msgFormat, final Object... args) { return this; }
 
     /**
@@ -240,7 +241,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
         return this;
     }
 
-    @Override default @NotNull DoubleResult ifErr(final @NotNull Consumer<AnyError> fn) {
+    @Override default @NotNull DoubleResult ifErr(final @NotNull Consumer<Failure> fn) {
         return this;
     }
 
@@ -272,7 +273,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @return a new result with the err value mapped to an ok if this is an err and the supplied predicate matches,
      * otherwise return this unmodified
      */
-    default DoubleResult recoverIf(Predicate<AnyError> testFn, ToDoubleFunction<AnyError> mapFn) { return this; }
+    default DoubleResult recoverIf(Predicate<Failure> testFn, ToDoubleFunction<Failure> mapFn) { return this; }
 
     /**
      * If this result is an ok, apply the supplied predicate, and if that returns true, apply the
@@ -282,7 +283,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @return a new result with the ok value mapped to an err if this is an ok and the supplied predicate matches,
      * otherwise return this unmodified
      */
-    default DoubleResult failIf(DoublePredicate testFn, DoubleFunction<AnyError> mapFn) { return this; }
+    default DoubleResult failIf(DoublePredicate testFn, DoubleFunction<Failure> mapFn) { return this; }
 
     /**
      * Apply the supplied mapping function, which itself returns a {@link DoubleResult}, to this result's err value
@@ -292,7 +293,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @param fn a function returning a {@link DoubleResult}
      * @return {@code this} if this result is already an {@link Ok}, otherwise the result of applying {@code fn} to the err value
      */
-    DoubleResult flatRecover(Function<AnyError, DoubleResult> fn);
+    DoubleResult flatRecover(Function<Failure, DoubleResult> fn);
 
     /**
      * Apply the supplied mapping function, which itself returns a {@link DoubleResult}, to this result's ok value
@@ -340,34 +341,29 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
      * @return a value of some common type, produced by applying the appropriate mapping function
      * @param <Z> the result type
      */
-    <Z> Z reduce(Function<AnyError, Z> fnErr, DoubleFunction<Z> fnOk);
+    <Z> Z reduce(Function<Failure, Z> fnErr, DoubleFunction<Z> fnOk);
 
     /**
      * Call the appropriate side effect producing function and do not return anything.
      * @param fnErr the function to apply if this is an Err
      * @param fnOk the function to apply if this is an Ok
      */
-    void consume(Consumer<AnyError> fnErr, DoubleConsumer fnOk);
+    void consume(Consumer<Failure> fnErr, DoubleConsumer fnOk);
 
     /**
-     * A {@link DoubleResult} variant wrapping an {@link AnyError}, obtained via {@link DoubleResult#err(AnyError)} and its overloads.
+     * A {@link DoubleResult} variant wrapping an {@link Failure}, obtained via {@link DoubleResult#err(Failure)} and its overloads.
      *
-     * @param value the wrapped {@link AnyError}
+     * @param value the wrapped {@link Failure}
      */
-    record Err(AnyError value) implements DoubleResult, AnyErrVariant {
+    record Err(Failure value) implements DoubleResult, AnyErrVariant {
 
         @Override public boolean isErr() { return true; }
 
         @Override public @NonNull String message() { return value.message(); }
         @Override public @NonNull Optional<Exception> exception() { return value.exception(); }
+        @Override public @Nullable Exception exceptionOrNull() { return value.exceptionOrNull(); }
         @Override public @NonNull Exception toException() { return value.toException(); }
         @Override public @NonNull RuntimeException toRuntimeException() { return value.toRuntimeException(); }
-        @Deprecated(forRemoval = true)
-        @Override public @NonNull Exception except() { return value.except(); }
-        @Deprecated(forRemoval = true)
-        @Override public @NonNull RuntimeException exceptUnchecked() { return value.exceptUnchecked(); }
-        @Deprecated(forRemoval = true)
-        public @NonNull Err join(final @NonNull AnyError that) { return err(value.join(that)); }
 
         @Override public <Z> @NonNull Result.Err<Z> into() { return Result.err(value); }
         @Override public @NonNull IntResult.Err intoInt() { return IntResult.err(value); }
@@ -376,13 +372,13 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
         @Override public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
         @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { fn.accept(value); return false; }
+        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { fn.accept(value); return false; }
         @Deprecated(forRemoval = true)
-        @Override public @NotNull AnyError expectErr() { return value; }
+        @Override public @NotNull Failure expectErr() { return value; }
 
-        @Override public @NotNull Optional<AnyError> optErr() { return Optional.ofNullable(value); }
+        @Override public @NotNull Optional<Failure> optErr() { return Optional.ofNullable(value); }
 
-        @Override public DoubleResult map(final Function<AnyError, AnyError> fnErr, final DoubleUnaryOperator fnOk) {
+        @Override public DoubleResult map(final Function<Failure, Failure> fnErr, final DoubleUnaryOperator fnOk) {
             return err(fnErr.apply(value));
         }
 
@@ -391,21 +387,21 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
         @Override public <Z> Result<Z> mapToObj(DoubleFunction<Z> fn) { return Result.err(value); }
         @Override public Result<Double> boxed() { return Result.err(value); }
 
-        @Override public @NonNull Err mapErr(final @NonNull Function<AnyError, AnyError> fn) { return err(fn.apply(value)); }
+        @Override public @NonNull Err mapErr(final @NonNull Function<Failure, Failure> fn) { return err(fn.apply(value)); }
         @Override public @NonNull Err withContext(final @NonNull @PrintFormat String msgFormat, final Object... args) {
             return err(value.withContext(msgFormat, args));
         }
 
-        @Override public boolean filterErr(final @NotNull Predicate<AnyError> fn) { return fn.test(value); }
+        @Override public boolean filterErr(final @NotNull Predicate<Failure> fn) { return fn.test(value); }
 
-        @Override public boolean isErrAnd(@NotNull Predicate<AnyError> fn) { return fn.test(value); }
+        @Override public boolean isErrAnd(@NotNull Predicate<Failure> fn) { return fn.test(value); }
 
-        @Override public @NonNull DoubleResult ifErr(final @NonNull Consumer<AnyError> fn) {
+        @Override public @NonNull DoubleResult ifErr(final @NonNull Consumer<Failure> fn) {
             fn.accept(value);
             return this;
         }
 
-        @Override public DoubleResult recoverIf(final Predicate<AnyError> testFn, final ToDoubleFunction<AnyError> mapFn) {
+        @Override public DoubleResult recoverIf(final Predicate<Failure> testFn, final ToDoubleFunction<Failure> mapFn) {
             if (testFn.test(value)) {
                 return ok(mapFn.applyAsDouble(value));
             }
@@ -418,14 +414,14 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
         @Override public @NonNull LongResult flatMapToLong(@NonNull DoubleFunction<LongResult> fn) { return intoLong(); }
         @Override public @NonNull VoidResult flatMapToVoid(@NonNull DoubleFunction<VoidResult> fn) { return intoVoid(); }
 
-        @Override public DoubleResult flatRecover(final Function<AnyError, DoubleResult> fn) {
+        @Override public DoubleResult flatRecover(final Function<Failure, DoubleResult> fn) {
             return fn.apply(value);
         }
 
-        @Override public <Z> Z reduce(final Function<AnyError, Z> fnErr, final DoubleFunction<Z> fnOk) {
+        @Override public <Z> Z reduce(final Function<Failure, Z> fnErr, final DoubleFunction<Z> fnOk) {
             return fnErr.apply(value);
         }
-        @Override public void consume(final Consumer<AnyError> fnErr, final DoubleConsumer fnOk) {
+        @Override public void consume(final Consumer<Failure> fnErr, final DoubleConsumer fnOk) {
             fnErr.accept(value);
         }
     }
@@ -465,7 +461,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
 
         @Override public OptionalDouble opt() { return OptionalDouble.of(value); }
 
-        @Override public DoubleResult map(final Function<AnyError, AnyError> fnErr, final DoubleUnaryOperator fnOk) {
+        @Override public DoubleResult map(final Function<Failure, Failure> fnErr, final DoubleUnaryOperator fnOk) {
             return ok(fnOk.applyAsDouble(value));
         }
 
@@ -477,7 +473,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
 
         @Override public boolean filter(final DoublePredicate fn) { return fn.test(value); }
         @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<AnyError> fn) { return true; }
+        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { return true; }
         @Override public boolean isOkAnd(DoublePredicate fn) { return fn.test(value); }
 
         @Override public DoubleResult ifOk(final DoubleConsumer fn) {
@@ -485,14 +481,14 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
             return this;
         }
 
-        @Override public DoubleResult failIf(final DoublePredicate testFn, final DoubleFunction<AnyError> mapFn) {
+        @Override public DoubleResult failIf(final DoublePredicate testFn, final DoubleFunction<Failure> mapFn) {
             if (testFn.test(value)) {
                 return err(mapFn.apply(value));
             }
             return this;
         }
 
-        @Override public DoubleResult flatRecover(final Function<AnyError, DoubleResult> fn) {
+        @Override public DoubleResult flatRecover(final Function<Failure, DoubleResult> fn) {
             return this;
         }
         @Override public DoubleResult flatMap(final DoubleFunction<DoubleResult> fn) { return fn.apply(value); }
@@ -501,11 +497,11 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
         @Override public @NonNull LongResult flatMapToLong(@NonNull DoubleFunction<LongResult> fn) { return fn.apply(value); }
         @Override public @NonNull VoidResult flatMapToVoid(@NonNull DoubleFunction<VoidResult> fn) { return fn.apply(value); }
 
-        @Override public <Z> Z reduce(final Function<AnyError, Z> fnErr, final DoubleFunction<Z> fnOk) {
+        @Override public <Z> Z reduce(final Function<Failure, Z> fnErr, final DoubleFunction<Z> fnOk) {
             return fnOk.apply(value);
         }
 
-        @Override public void consume(final Consumer<AnyError> fnErr, final DoubleConsumer fnOk) {
+        @Override public void consume(final Consumer<Failure> fnErr, final DoubleConsumer fnOk) {
             fnOk.accept(value);
         }
     }
@@ -520,7 +516,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
          * @param fn the error mapping function
          * @return a function applying {@code res.mapErr(fn)}
          */
-        public static Function<DoubleResult, DoubleResult> map(final Function<AnyError, AnyError> fn) {
+        public static Function<DoubleResult, DoubleResult> map(final Function<Failure, Failure> fn) {
             return res -> res.mapErr(fn);
         }
 
@@ -530,7 +526,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
          * @param fn the error predicate
          * @return a predicate testing {@code res.filterErr(fn)}
          */
-        public static  Predicate<DoubleResult> filter(final Predicate<AnyError> fn) {
+        public static  Predicate<DoubleResult> filter(final Predicate<Failure> fn) {
             return res -> res.filterErr(fn);
         }
         /**
@@ -539,27 +535,27 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
          * @param fn the error predicate
          * @return a predicate testing {@code res.isErrAnd(fn)}
          */
-        public static  Predicate<DoubleResult> isErrAnd(final Predicate<AnyError> fn) {
+        public static  Predicate<DoubleResult> isErrAnd(final Predicate<Failure> fn) {
             return res -> res.isErrAnd(fn);
         }
 
         /**
          * Return a {@link BiConsumer} for {@link java.util.stream.Stream#mapMulti(BiConsumer)} that emits
-         * the {@link AnyError} of each {@link Err} and drops {@link Ok} elements.
+         * the {@link Failure} of each {@link Err} and drops {@link Ok} elements.
          *
          * @return a {@code mapMulti} extractor for error values
          */
-        public static @NonNull BiConsumer<DoubleResult, Consumer<AnyError>> extract() {
+        public static @NonNull BiConsumer<DoubleResult, Consumer<Failure>> extract() {
             return DoubleResult::ifErr;
         }
         /**
          * Return a {@link BiConsumer} for {@link java.util.stream.Stream#mapMulti(BiConsumer)} that emits
-         * the {@link AnyError} of each {@link Err} and passes each {@link Ok} value to {@code onOk}.
+         * the {@link Failure} of each {@link Err} and passes each {@link Ok} value to {@code onOk}.
          *
          * @param onOk the consumer invoked for each {@link Ok} value
          * @return a {@code mapMulti} extractor for error values
          */
-        public static @NonNull BiConsumer<DoubleResult, Consumer<AnyError>> extractOr(@NonNull final DoubleConsumer onOk) {
+        public static @NonNull BiConsumer<DoubleResult, Consumer<Failure>> extractOr(@NonNull final DoubleConsumer onOk) {
             return (res, fnKeep) -> res.consume(fnKeep, onOk);
         }
 
@@ -571,7 +567,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
          * @return a function applying {@code res.recoverIf(testFn, mapFn)}
          */
         public static  Function<DoubleResult, DoubleResult> recoverIf(
-                final Predicate<AnyError> testFn, final ToDoubleFunction<AnyError> mapFn) {
+                final Predicate<Failure> testFn, final ToDoubleFunction<Failure> mapFn) {
             return res -> res.recoverIf(testFn, mapFn);
         }
 
@@ -582,7 +578,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
          * @return a function applying {@code res.flatRecover(fn)}
          */
         public static Function<DoubleResult, DoubleResult> flatRecover(
-                final Function<AnyError, DoubleResult> fn) {
+                final Function<Failure, DoubleResult> fn) {
             return res -> res.flatRecover(fn);
         }
 
@@ -592,7 +588,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
          * @param fn the error consumer
          * @return a consumer invoking {@code res.ifErr(fn)}
          */
-        public static Consumer<DoubleResult> ifErr(final Consumer<AnyError> fn) {
+        public static Consumer<DoubleResult> ifErr(final Consumer<Failure> fn) {
             return res -> res.ifErr(fn);
         }
 
@@ -632,7 +628,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
          * @deprecated Use {@link #extractOr(Consumer)} with {@code Stream#mapMultiToDouble} instead.
          */
         @Deprecated(forRemoval = true)
-        public static @NonNull Predicate<DoubleResult> isOkOrPeek(@NonNull final Consumer<AnyError> fn) {
+        public static @NonNull Predicate<DoubleResult> isOkOrPeek(@NonNull final Consumer<Failure> fn) {
             return res -> res.isOkOrPeek(fn);
         }
         /**
@@ -661,7 +657,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
          * @param onErr the consumer invoked for each {@link Err}
          * @return a {@code mapMultiToDouble} extractor for ok values
          */
-        public static @NonNull BiConsumer<DoubleResult, DoubleConsumer> extractOr(@NonNull final Consumer<AnyError> onErr) {
+        public static @NonNull BiConsumer<DoubleResult, DoubleConsumer> extractOr(@NonNull final Consumer<Failure> onErr) {
             return (res, fnKeep) -> res.consume(onErr, fnKeep);
         }
 
@@ -673,7 +669,7 @@ public sealed interface DoubleResult extends AnyResult<Double, DoubleResult> per
          * @return a function applying {@code res.failIf(testFn, mapFn)}
          */
         public static  Function<DoubleResult, DoubleResult> failIf(
-                final DoublePredicate testFn, final DoubleFunction<AnyError> mapFn) {
+                final DoublePredicate testFn, final DoubleFunction<Failure> mapFn) {
             return res -> res.failIf(testFn, mapFn);
         }
 

@@ -39,7 +39,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * Similar to {@link #isOk()}, return {@code true} if this is an ok variant, {@code false} otherwise,
      * executing the side effect for the error case.
      *
-     * @param fn consumer invoked with the {@link AnyError} if this is an error variant
+     * @param fn consumer invoked with the {@link Failure} if this is an error variant
      * @return {@code true} if this is an ok variant, {@code false} otherwise
      * @deprecated Use {@code mapMulti} with the companion {@code Oks.extractOr(Consumer)} extractor instead:
      * <pre>{@code
@@ -49,7 +49,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * }</pre>
      */
     @Deprecated(forRemoval = true)
-    boolean isOkOrPeek(Consumer<AnyError> fn);
+    boolean isOkOrPeek(Consumer<Failure> fn);
 
     /**
      * Return true if this is an err variant, false otherwise.
@@ -76,9 +76,9 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * Get the non-null error value of this result wrapped in an {@link Optional}, or an empty {@link Optional}
      * if this result is not an error variant.
      *
-     * @return an {@link Optional} containing the {@link AnyError}, or {@link Optional#empty()} if this is ok
+     * @return an {@link Optional} containing the {@link Failure}, or {@link Optional#empty()} if this is ok
      */
-    default @NonNull Optional<AnyError> optErr() { return Optional.empty(); }
+    default @NonNull Optional<Failure> optErr() { return Optional.empty(); }
 
     /**
      * Access the error value or throw an exception if this result is not an Err.
@@ -90,7 +90,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      *     {@code Errs.extract()} in stream pipelines, or {@code ResultAssertions.assertErr(...)} in tests.
      */
     @Deprecated(forRemoval = true)
-    default @NonNull AnyError expectErr() {
+    default @NonNull Failure expectErr() {
         throw new IllegalStateException("Expected result to be an Err instance, but it was not");
     }
 
@@ -101,7 +101,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @param fn the predicate to apply to the error value
      * @return true if this is not an error or the result of applying the predicate to the error value
      */
-    default boolean filterErr(@NonNull Predicate<AnyError> fn) { return true; }
+    default boolean filterErr(@NonNull Predicate<Failure> fn) { return true; }
 
     /**
      * Apply the supplied predicate to the wrapped error value or return false if this is an ok.
@@ -110,7 +110,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @param fn the predicate to apply to the error value
      * @return false if this is not an error or the result of applying the predicate to the error value
      */
-    default boolean isErrAnd(@NonNull Predicate<AnyError> fn) { return false; }
+    default boolean isErrAnd(@NonNull Predicate<Failure> fn) { return false; }
 
     /**
      * Drop any variant type information and treat this as the sum type,
@@ -151,7 +151,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @param fn the function to apply to an error value
      * @return a new result with the error mapped or this unmodified if this is an ok
      */
-    @NonNull THIS mapErr(@NonNull Function<AnyError, AnyError> fn);
+    @NonNull THIS mapErr(@NonNull Function<Failure, Failure> fn);
 
     /**
      * If this is an err, perform the equivalent of {@code res.mapErr(e -> e.withContext(msgFormat, args))};
@@ -184,7 +184,7 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @param fn the consumer to apply to the wrapped error value
      * @return this, unmodified
      */
-    @NonNull THIS ifErr(@NonNull Consumer<AnyError> fn);
+    @NonNull THIS ifErr(@NonNull Consumer<Failure> fn);
 
     /**
      * Access the ok value as an object (boxing any primitives) or throw an exception.

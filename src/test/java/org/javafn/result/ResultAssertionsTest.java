@@ -30,7 +30,7 @@ class ResultAssertionsTest {
 	}
 
 	@Test
-	void assertOkThrowsAssertionErrorWithoutCauseForStringError() {
+	void assertOkThrowsAssertionErrorWithoutCauseForStringFailure() {
 		final AssertionError err = assertThrows(AssertionError.class, () -> assertOk(Result.err("bad input")));
 		assertTrue(err.getMessage().contains("bad input"), err.getMessage());
 		assertNull(err.getCause());
@@ -46,7 +46,7 @@ class ResultAssertionsTest {
 	}
 
 	@Test
-	void assertOkAttachesOriginalExceptionAsCauseForExceptionError() {
+	void assertOkAttachesOriginalExceptionAsCauseForExceptionFailure() {
 		final IOException io = new IOException("disk full");
 		final AssertionError direct = assertThrows(AssertionError.class, () -> assertOk(Result.err(io)));
 		assertSame(io, direct.getCause());
@@ -55,47 +55,43 @@ class ResultAssertionsTest {
 				AssertionError.class,
 				() -> assertOk(Result.err(io).withContext("reading manifest").withContext("loading dataset"))
 		);
-		assertTrue(wrapped.getCause() instanceof AnyErrorException, "Expected stackless AnyErrorException wrapper");
-		assertEquals("loading dataset: reading manifest", wrapped.getCause().getMessage());
-		assertEquals(0, wrapped.getCause().getStackTrace().length);
-		assertSame(io, wrapped.getCause().getCause());
+		assertSame(io, wrapped.getCause());
 		assertTrue(wrapped.getMessage().contains("loading dataset"), wrapped.getMessage());
 		assertTrue(wrapped.getMessage().contains("reading manifest"), wrapped.getMessage());
 	}
 
 	@Test
-	void assertOkAttachesMaterializedExceptionsFromErrorList() {
+	void assertOkAttachesMaterializedExceptionsFromFailureSet() {
 		final IOException firstIo = new IOException("first failure");
 		final IOException secondIo = new IOException("second failure");
 
-		final AnyError mixedList = new AnyError.ErrorList(List.of(
-				AnyError.from("string error"),
-				AnyError.from(firstIo).withContext("step 2"),
-				AnyError.from(secondIo)
+		final Failure mixedList = new Failure.FailureSet(List.of(
+				Failure.from("string error"),
+				Failure.from(firstIo).withContext("step 2"),
+				Failure.from(secondIo)
 		));
 		final AssertionError fromMixed = assertThrows(AssertionError.class, () -> assertOk(Result.err(mixedList)));
-		assertTrue(fromMixed.getCause() instanceof AnyErrorException, "Expected stackless AnyErrorException wrapper");
+		assertTrue(fromMixed.getCause() instanceof FailureException, "Expected stackless FailureException wrapper");
 		assertEquals(0, fromMixed.getCause().getStackTrace().length);
-		assertNull(fromMixed.getCause().getCause());
+		assertTrue(fromMixed.getCause().getCause() instanceof FailureException);
+		assertEquals("step 2", fromMixed.getCause().getCause().getMessage());
+		assertSame(firstIo, fromMixed.getCause().getCause().getCause());
 		final Throwable[] suppressed = fromMixed.getCause().getSuppressed();
-		assertEquals(2, suppressed.length);
-		assertTrue(suppressed[0] instanceof AnyErrorException);
-		assertEquals("step 2", suppressed[0].getMessage());
-		assertSame(firstIo, suppressed[0].getCause());
-		assertSame(secondIo, suppressed[1]);
+		assertEquals(1, suppressed.length);
+		assertSame(secondIo, suppressed[0]);
 		assertTrue(fromMixed.getMessage().contains("string error"), fromMixed.getMessage());
 		assertTrue(fromMixed.getMessage().contains("step 2"), fromMixed.getMessage());
 
-		final AnyError nestedList = new AnyError.ErrorList(List.of(
-				AnyError.from("outer string"),
-				new AnyError.ErrorList(List.of(AnyError.from("inner string"), AnyError.from(secondIo)))
+		final Failure nestedList = new Failure.FailureSet(List.of(
+				Failure.from("outer string"),
+				new Failure.FailureSet(List.of(Failure.from("inner string"), Failure.from(secondIo)))
 		));
 		final AssertionError fromNested = assertThrows(AssertionError.class, () -> assertOk(Result.err(nestedList)));
 		assertSame(secondIo, fromNested.getCause());
 
-		final AnyError stringsOnly = new AnyError.ErrorList(List.of(
-				AnyError.from("err 1"),
-				AnyError.from("err 2")
+		final Failure stringsOnly = new Failure.FailureSet(List.of(
+				Failure.from("err 1"),
+				Failure.from("err 2")
 		));
 		final AssertionError fromStrings = assertThrows(AssertionError.class, () -> assertOk(Result.err(stringsOnly)));
 		assertNull(fromStrings.getCause());
@@ -104,8 +100,8 @@ class ResultAssertionsTest {
 	}
 
 	@Test
-	void assertErrReturnsAnyErrorForAllVariants() {
-		final AnyError err = AnyError.from("boom");
+	void assertErrReturnsFailureForAllVariants() {
+		final Failure err = Failure.from("boom");
 		assertSame(err, assertErr(Result.err(err)));
 		assertSame(err, assertErr(Result.err(err), "custom msg"));
 		assertSame(err, assertErr(IntResult.err(err)));

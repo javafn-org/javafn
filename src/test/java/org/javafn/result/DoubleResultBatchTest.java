@@ -96,7 +96,7 @@ class DoubleResultBatchTest {
         );
 
         var mapped = batch.map(
-                err -> AnyError.from("mapped " + err.message()),
+                err -> Failure.from("mapped " + err.message()),
                 ok -> ok * 10.0
         );
 
@@ -112,7 +112,7 @@ class DoubleResultBatchTest {
                 DoubleResult.err("err1")
         );
 
-        var mapped = batch.mapErrs(err -> AnyError.from("mapped " + err.message()));
+        var mapped = batch.mapErrs(err -> Failure.from("mapped " + err.message()));
 
         assertArrayEquals(new double[]{1.0}, mapped.oks());
         assertEquals("mapped err1", mapped.errors().get(0).message());
@@ -212,5 +212,23 @@ class DoubleResultBatchTest {
         var combined = batch1.append(null);
 
         assertEquals(batch1, combined);
+    }
+
+    @Test
+    @DisplayName("collector deduplicates repeated failures and tracks total errorCount")
+    void testDeduplication() {
+        final DoubleResultBatch batch = Stream.of(
+                DoubleResult.ok(1.5),
+                DoubleResult.err("timeout"),
+                DoubleResult.err("timeout"),
+                DoubleResult.err("bad input")
+        ).collect(DoubleResultBatch.collector());
+
+        assertEquals(1, batch.oks().length);
+        assertEquals(2, batch.errors().size());
+        assertEquals(3, batch.errorCount());
+        assertEquals(4, batch.size());
+        assertEquals("timeout (x2)\nbad input", batch.joinedError().orElseThrow().message());
+        assertEquals("timeout (x2)\nbad input", batch.fold().optErr().orElseThrow().message());
     }
 }
