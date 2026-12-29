@@ -228,20 +228,6 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
     }
 
     /**
-     * Access the ok value or throw an exception if this result is not an Ok.
-     *
-     * @return the ok value in this Result
-     * @throws IllegalStateException if this Result is not actually an Ok
-     * @deprecated Use exhaustive pattern matching ({@code instanceof Ok} / {@code instanceof Err}
-     *     with {@link Expect#exhaustiveMatchOnSealedType(Class)}), {@link ResultFold},
-     *     {@link Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
-     */
-    @Deprecated(forRemoval = true)
-    default @NonNull OK expectOk() {
-        throw new IllegalStateException("Expected Result to be an Ok instance, but it was not");
-    }
-
-    /**
      * Get the non-null ok value of this result wrapped in an {@link Optional}, or {@link Optional#empty()}
      * if this result is an {@link Err}.
      *
@@ -482,11 +468,6 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         @Override public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         @Override public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
-        @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { fn.accept(value); return false; }
-        @Deprecated(forRemoval = true)
-        @Override public @NonNull Failure expectErr() { return value; }
-
         @Override public @NonNull Optional<Failure> optErr() { return Optional.of(value); }
 
         @Override public <Q> @NonNull Result<Q> map(
@@ -566,9 +547,6 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
 
         @Override public boolean isOk() { return true; }
 
-        @Deprecated(forRemoval = true)
-        @Override public @NonNull OK expectOk() { return value; }
-
         @Override public @NonNull Optional<OK> opt() { return Optional.of(value); }
 
         @Override public <Q> @NonNull Result<Q> map(
@@ -583,8 +561,6 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         @Override public @NonNull DoubleResult mapToDouble(@NonNull final ToDoubleFunction<OK> fn) { return DoubleResult.ok(fn.applyAsDouble(value)); }
 
         @Override public boolean filter(@NonNull final Predicate<OK> fn) { return fn.test(value); }
-        @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { return true; }
         @Override public boolean isOkAnd(@NonNull final Predicate<OK> fn) { return fn.test(value); }
 
         @Override public @NonNull Result<OK> ifOk(@NonNull final Consumer<OK> fn) {
@@ -789,18 +765,6 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
          */
         public static <OK> @NonNull Predicate<Result<OK>> filter(@NonNull final Predicate<OK> fn) {
             return res -> res.filter(fn);
-        }
-        /**
-         * Return a predicate delegating to {@link Result#isOkOrPeek(Consumer)}.
-         *
-         * @param fn the error consumer invoked for {@link Err} instances
-         * @param <OK> the ok value type
-         * @return a predicate testing {@code res.isOkOrPeek(fn)}
-         * @deprecated Use {@link #extractOr(Consumer)} with {@link java.util.stream.Stream#mapMulti(BiConsumer)} instead.
-         */
-        @Deprecated(forRemoval = true)
-        public static <OK> @NonNull Predicate<Result<OK>> isOkOrPeek(@NonNull final Consumer<Failure> fn) {
-            return res -> res.isOkOrPeek(fn);
         }
         /**
          * Return a predicate delegating to {@link Result#isOkAnd(Predicate)}.

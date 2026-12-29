@@ -48,22 +48,6 @@ class IntResultTest {
     }
 
     @Test
-    @SuppressWarnings("removal")
-    @DisplayName("expectOk throws exception when IntResult is Err")
-    void testExpectOkFailure() {
-        var res = IntResult.err("fail");
-        assertThrows(IllegalStateException.class, res::expectOk);
-    }
-
-    @Test
-    @SuppressWarnings("removal")
-    @DisplayName("expectErr throws exception when IntResult is Ok")
-    void testExpectErrFailure() {
-        var res = IntResult.ok(123);
-        assertThrows(IllegalStateException.class, res::expectErr);
-    }
-
-    @Test
     @DisplayName("withContext on Ok returns the same instance")
     void testWithContextOkReturnsSameInstance() {
         var res = IntResult.ok(123);

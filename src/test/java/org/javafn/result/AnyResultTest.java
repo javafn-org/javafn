@@ -100,7 +100,7 @@ class AnyResultTest {
     }
 
     // -----------------------------------------------------------------------
-    // optErr / expectErr
+    // optErr
     // -----------------------------------------------------------------------
 
     @ParameterizedTest
@@ -116,22 +116,6 @@ class AnyResultTest {
     void optErrContainsErrorForErr(AnyResult<?, ?> res) {
         assertTrue(res.optErr().isPresent());
         assertEquals(ERR, res.optErr().get());
-    }
-
-    @ParameterizedTest
-    @SuppressWarnings("removal")
-    @MethodSource("oks")
-    @DisplayName("expectErr throws for every Ok implementation")
-    void expectErrThrowsForOk(AnyResult<?, ?> res) {
-        assertThrows(IllegalStateException.class, res::expectErr);
-    }
-
-    @ParameterizedTest
-    @SuppressWarnings("removal")
-    @MethodSource("errs")
-    @DisplayName("expectErr returns the error for every Err implementation")
-    void expectErrReturnsErrorForErr(AnyResult<?, ?> res) {
-        assertEquals(ERR, res.expectErr());
     }
 
     // -----------------------------------------------------------------------

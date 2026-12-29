@@ -153,20 +153,6 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
     }
 
     /**
-     * Access the ok value or throw an exception if this result is not an Ok.
-     *
-     * @return the ok value in this Result
-     * @throws IllegalStateException if this Result is not actually an Ok
-     * @deprecated Use exhaustive pattern matching ({@code instanceof LongResult.Ok} / {@code instanceof LongResult.Err}
-     *     with {@link org.javafn.utils.Expect#exhaustiveMatchOnSealedType(Class)}), {@link ResultFold},
-     *     {@link Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
-     */
-    @Deprecated(forRemoval = true)
-    default long expectOk() {
-        throw new IllegalStateException("Expected LongResult to be an Ok instance, but it was not");
-    }
-
-    /**
      * Return the ok value wrapped in an {@link OptionalLong}, or {@link OptionalLong#empty()} if this is an {@link Err}.
      *
      * @return an {@link OptionalLong} containing the ok value, or empty if this is an {@link Err}
@@ -370,11 +356,6 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
         @Override public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         @Override public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
-        @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { fn.accept(value); return false; }
-        @Deprecated(forRemoval = true)
-        @Override public @NotNull Failure expectErr() { return value; }
-
         @Override public @NotNull Optional<Failure> optErr() { return Optional.ofNullable(value); }
 
         @Override public LongResult map(final Function<Failure, Failure> fnErr, final LongUnaryOperator fnOk) {
@@ -451,13 +432,6 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
 
         @Override public boolean isOk() { return true; }
 
-        @Deprecated(forRemoval = true)
-        @Override public long expectLong() { return value; }
-        @Deprecated(forRemoval = true)
-        @Override public long expectOk() { return value; }
-        @Deprecated(forRemoval = true)
-        @Override public @NonNull Long expectObj() { return value; }
-
         @Override public OptionalLong opt() { return OptionalLong.of(value); }
 
         @Override public LongResult map(final Function<Failure, Failure> fnErr, final LongUnaryOperator fnOk) {
@@ -471,8 +445,6 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
         @Override public Result<Long> boxed() { return Result.ok(value); }
 
         @Override public boolean filter(final LongPredicate fn) { return fn.test(value); }
-        @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { return true; }
         @Override public boolean isOkAnd(LongPredicate fn) { return fn.test(value); }
 
         @Override public LongResult ifOk(final LongConsumer fn) {
@@ -618,17 +590,6 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
          */
         public static  Predicate<LongResult> filter(final LongPredicate fn) {
             return res -> res.filter(fn);
-        }
-        /**
-         * Return a predicate delegating to {@link LongResult#isOkOrPeek(Consumer)}.
-         *
-         * @param fn the error consumer invoked for {@link Err} instances
-         * @return a predicate testing {@code res.isOkOrPeek(fn)}
-         * @deprecated Use {@link #extractOr(Consumer)} with {@code Stream#mapMultiToLong} instead.
-         */
-        @Deprecated(forRemoval = true)
-        public static @NonNull Predicate<LongResult> isOkOrPeek(@NonNull final Consumer<Failure> fn) {
-            return res -> res.isOkOrPeek(fn);
         }
         /**
          * Return a predicate delegating to {@link LongResult#isOkAnd(LongPredicate)}.

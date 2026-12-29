@@ -48,22 +48,6 @@ class DoubleResultTest {
     }
 
     @Test
-    @SuppressWarnings("removal")
-    @DisplayName("expectOk throws exception when DoubleResult is Err")
-    void testExpectOkFailure() {
-        var res = DoubleResult.err("fail");
-        assertThrows(IllegalStateException.class, res::expectOk);
-    }
-
-    @Test
-    @SuppressWarnings("removal")
-    @DisplayName("expectErr throws exception when DoubleResult is Ok")
-    void testExpectErrFailure() {
-        var res = DoubleResult.ok(123.4);
-        assertThrows(IllegalStateException.class, res::expectErr);
-    }
-
-    @Test
     @DisplayName("withContext on Ok returns the same instance")
     void testWithContextOkReturnsSameInstance() {
         var res = DoubleResult.ok(123.4);

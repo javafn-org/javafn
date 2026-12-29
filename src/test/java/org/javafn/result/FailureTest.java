@@ -244,8 +244,7 @@ class FailureTest {
     // -----------------------------------------------------------------------
 
     @Test
-    @SuppressWarnings("removal")
-    @DisplayName("deprecated fold aggregates errors across all Result types, unwrapping a single error")
+    @DisplayName("fold aggregates errors across all Result types, unwrapping a single error")
     void testFold() {
         assertOk(Failure.fold());
         assertOk(Failure.fold(List.of()));

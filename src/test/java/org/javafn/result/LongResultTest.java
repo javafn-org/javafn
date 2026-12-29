@@ -48,22 +48,6 @@ class LongResultTest {
     }
 
     @Test
-    @SuppressWarnings("removal")
-    @DisplayName("expectOk throws exception when LongResult is Err")
-    void testExpectOkFailure() {
-        var res = LongResult.err("fail");
-        assertThrows(IllegalStateException.class, res::expectOk);
-    }
-
-    @Test
-    @SuppressWarnings("removal")
-    @DisplayName("expectErr throws exception when LongResult is Ok")
-    void testExpectErrFailure() {
-        var res = LongResult.ok(123L);
-        assertThrows(IllegalStateException.class, res::expectErr);
-    }
-
-    @Test
     @DisplayName("withContext on Ok returns the same instance")
     void testWithContextOkReturnsSameInstance() {
         var res = LongResult.ok(123L);

@@ -153,20 +153,6 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
     }
 
     /**
-     * Access the ok value or throw an exception if this result is not an Ok.
-     *
-     * @return the ok value in this Result
-     * @throws IllegalStateException if this Result is not actually an Ok
-     * @deprecated Use exhaustive pattern matching ({@code instanceof IntResult.Ok} / {@code instanceof IntResult.Err}
-     *     with {@link org.javafn.utils.Expect#exhaustiveMatchOnSealedType(Class)}), {@link ResultFold},
-     *     {@link Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
-     */
-    @Deprecated(forRemoval = true)
-    default int expectOk() {
-        throw new IllegalStateException("Expected IntResult to be an Ok instance, but it was not");
-    }
-
-    /**
      * Return the ok value wrapped in an {@link OptionalInt}, or {@link OptionalInt#empty()} if this is an {@link Err}.
      *
      * @return an {@link OptionalInt} containing the ok value, or empty if this is an {@link Err}
@@ -374,11 +360,6 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
         @Override public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         @Override public @NonNull VoidResult.Err intoVoid() { return VoidResult.err(value); }
 
-        @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { fn.accept(value); return false; }
-        @Deprecated(forRemoval = true)
-        @Override public @NotNull Failure expectErr() { return value; }
-
         @Override public @NotNull Optional<Failure> optErr() { return Optional.ofNullable(value); }
 
         @Override public IntResult map(final Function<Failure, Failure> fnErr, final IntUnaryOperator fnOk) {
@@ -456,13 +437,6 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
 
         @Override public boolean isOk() { return true; }
 
-        @Deprecated(forRemoval = true)
-        @Override public int expectInt() { return value; }
-        @Deprecated(forRemoval = true)
-        @Override public int expectOk() { return value; }
-        @Deprecated(forRemoval = true)
-        @Override public @NotNull Integer expectObj() { return value; }
-
         @Override public OptionalInt opt() { return OptionalInt.of(value); }
 
         @Override public IntResult map(final Function<Failure, Failure> fnErr, final IntUnaryOperator fnOk) {
@@ -476,8 +450,6 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
         @Override public Result<Integer> boxed() { return Result.ok(value); }
 
         @Override public boolean filter(final IntPredicate fn) { return fn.test(value); }
-        @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { return true; }
         @Override public boolean isOkAnd(IntPredicate fn) { return fn.test(value); }
 
         @Override public IntResult ifOk(final IntConsumer fn) {
@@ -623,17 +595,6 @@ public sealed interface IntResult extends AnyResult<Integer, IntResult> permits 
          */
         public static  Predicate<IntResult> filter(final IntPredicate fn) {
             return res -> res.filter(fn);
-        }
-        /**
-         * Return a predicate delegating to {@link IntResult#isOkOrPeek(Consumer)}.
-         *
-         * @param fn the error consumer invoked for {@link Err} instances
-         * @return a predicate testing {@code res.isOkOrPeek(fn)}
-         * @deprecated Use {@link #extractOr(Consumer)} with {@code Stream#mapMultiToInt} instead.
-         */
-        @Deprecated(forRemoval = true)
-        public static @NonNull Predicate<IntResult> isOkOrPeek(@NonNull final Consumer<Failure> fn) {
-            return res -> res.isOkOrPeek(fn);
         }
         /**
          * Return a predicate delegating to {@link IntResult#isOkAnd(IntPredicate)}.

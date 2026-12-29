@@ -149,19 +149,6 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         return VoidResultBatch.collector();
     }
 
-    /**
-     * Access the singular ok value or throw an exception if this VoidResult is not an Ok.
-     *
-     * @return the ok value in this VoidResult
-     * @throws IllegalStateException if this VoidResult is not actually an Ok
-     * @deprecated Use pattern matching ({@code instanceof VoidResult.Err}), {@link ResultFold},
-     *     or {@code ResultAssertions.assertOk(...)} in tests.
-     */
-    @Deprecated(forRemoval = true)
-    default @NonNull Unit expectOk() {
-        throw new IllegalStateException("Expected VoidResult to be an Ok instance, but it was not");
-    }
-
     @Override default VoidResult res() { return this; }
 
     @Override default Result<Unit> boxed() { return Result.ok(Unit.NIL); }
@@ -356,11 +343,6 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         @Override public @NonNull DoubleResult.Err intoDouble() { return DoubleResult.err(value); }
         @Override public @NonNull VoidResult.Err intoVoid() { return this; }
 
-        @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { fn.accept(value); return false; }
-        @Deprecated(forRemoval = true)
-        @Override public @NonNull Failure expectErr() { return value; }
-
         @Override public @NonNull Optional<Failure> optErr() { return Optional.of(value); }
 
         @Override public <Q> @NonNull Result<Q> map(@NonNull final Function<Failure, Failure> fnErr, @NonNull final Supplier<Q> fnOk) {
@@ -420,11 +402,6 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         INSTANCE ;
         @Override public boolean isOk() { return true; }
 
-        @Deprecated(forRemoval = true)
-        @Override public @NotNull Unit expectOk() { return Unit.NIL; }
-        @Deprecated(forRemoval = true)
-        @Override public @NotNull Unit expectObj() { return Unit.NIL; }
-
         @Override public <Q> @NonNull Result<Q> map(@NonNull final Function<Failure, Failure> fnErr, @NonNull final Supplier<Q> fnOk) {
             return Result.ok(fnOk.get());
         }
@@ -435,8 +412,6 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
         @Override public @NonNull DoubleResult mapToDouble(@NonNull final DoubleSupplier fn) { return DoubleResult.ok(fn.getAsDouble()); }
 
         @Override public boolean filter(@NonNull final BooleanSupplier fn) { return fn.getAsBoolean(); }
-        @Deprecated(forRemoval = true)
-        @Override public boolean isOkOrPeek(final Consumer<Failure> fn) { return true; }
         @Override public boolean isOkAnd(@NonNull final BooleanSupplier fn) { return fn.getAsBoolean(); }
 
         @Override public @NonNull VoidResult ifOk(@NonNull final Runnable fn) {
@@ -586,17 +561,6 @@ public sealed interface VoidResult extends AnyResult<VoidResult.Unit, VoidResult
          */
         public static  @NonNull Predicate<VoidResult> filter(@NonNull final BooleanSupplier fn) {
             return res -> res.filter(fn);
-        }
-        /**
-         * Return a predicate delegating to {@link VoidResult#isOkOrPeek(Consumer)}.
-         *
-         * @param fn the error consumer invoked for {@link Err} instances
-         * @return a predicate testing {@code res.isOkOrPeek(fn)}
-         * @deprecated Use {@link Errs#extract()} or {@link VoidResult#batch()} instead.
-         */
-        @Deprecated(forRemoval = true)
-        public static @NonNull Predicate<VoidResult> isOkOrPeek(@NonNull final Consumer<Failure> fn) {
-            return res -> res.isOkOrPeek(fn);
         }
         /**
          * Return a predicate delegating to {@link VoidResult#isOkAnd(BooleanSupplier)}.

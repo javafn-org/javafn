@@ -36,22 +36,6 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
     default boolean isOk() { return false; }
 
     /**
-     * Similar to {@link #isOk()}, return {@code true} if this is an ok variant, {@code false} otherwise,
-     * executing the side effect for the error case.
-     *
-     * @param fn consumer invoked with the {@link Failure} if this is an error variant
-     * @return {@code true} if this is an ok variant, {@code false} otherwise
-     * @deprecated Use {@code mapMulti} with the companion {@code Oks.extractOr(Consumer)} extractor instead:
-     * <pre>{@code
-     * someStreamOfResults
-     *     .mapMulti(Result.Oks.extractOr(err -> System.err.println(err.message())))
-     *     ...
-     * }</pre>
-     */
-    @Deprecated(forRemoval = true)
-    boolean isOkOrPeek(Consumer<Failure> fn);
-
-    /**
      * Return true if this is an err variant, false otherwise.
      * Useful when you only need a predicate (for example, {@code stream.anyMatch(Result::isErr)}).
      * When extracting errors in a stream pipeline, prefer {@code mapMulti} with the companion extractors:
@@ -79,20 +63,6 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @return an {@link Optional} containing the {@link Failure}, or {@link Optional#empty()} if this is ok
      */
     default @NonNull Optional<Failure> optErr() { return Optional.empty(); }
-
-    /**
-     * Access the error value or throw an exception if this result is not an Err.
-     *
-     * @return the error value in this Result
-     * @throws IllegalStateException if this Result is not actually an Err
-     * @deprecated Use exhaustive pattern matching ({@code instanceof Err} / {@code instanceof Ok}
-     *     with {@link org.javafn.utils.Expect#exhaustiveMatchOnSealedType(Class)}),
-     *     {@code Errs.extract()} in stream pipelines, or {@code ResultAssertions.assertErr(...)} in tests.
-     */
-    @Deprecated(forRemoval = true)
-    default @NonNull Failure expectErr() {
-        throw new IllegalStateException("Expected result to be an Err instance, but it was not");
-    }
 
     /**
      * Apply the supplied predicate to the wrapped error value or return true if this is an ok.
@@ -185,46 +155,4 @@ public interface AnyResult<OK, THIS extends AnyResult<OK, THIS>> {
      * @return this, unmodified
      */
     @NonNull THIS ifErr(@NonNull Consumer<Failure> fn);
-
-    /**
-     * Access the ok value as an object (boxing any primitives) or throw an exception.
-     *
-     * @return the ok value in this Result
-     * @throws IllegalStateException if this AnyResult is not actually an Ok
-     * @deprecated Use exhaustive pattern matching ({@code instanceof Ok} / {@code instanceof Err}
-     *     with {@link org.javafn.utils.Expect#exhaustiveMatchOnSealedType(Class)}), {@link ResultFold},
-     *     {@code Oks.extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
-     */
-    @Deprecated(forRemoval = true)
-    default @NonNull OK expectObj() { throw new IllegalStateException("Called expectObj on AnyResult that was not an Ok variant"); }
-    /**
-     * Access the ok int value or throw an exception.
-     *
-     * @return the ok value in this Result
-     * @throws IllegalStateException if this AnyResult is not actually an IntResult.Ok
-     * @deprecated Use exhaustive pattern matching on {@link IntResult}, {@link ResultFold},
-     *     {@link IntResult.Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
-     */
-    @Deprecated(forRemoval = true)
-    default int expectInt() { throw new IllegalStateException("Called expectInt on AnyResult that was not an Ok int variant"); }
-    /**
-     * Access the ok long value or throw an exception.
-     *
-     * @return the ok value in this Result
-     * @throws IllegalStateException if this AnyResult is not actually a LongResult.Ok
-     * @deprecated Use exhaustive pattern matching on {@link LongResult}, {@link ResultFold},
-     *     {@link LongResult.Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
-     */
-    @Deprecated(forRemoval = true)
-    default long expectLong() { throw new IllegalStateException("Called expectLong on AnyResult that was not an Ok long variant"); }
-    /**
-     * Access the ok double value or throw an exception.
-     *
-     * @return the ok value in this Result
-     * @throws IllegalStateException if this AnyResult is not actually a DoubleResult.Ok
-     * @deprecated Use exhaustive pattern matching on {@link DoubleResult}, {@link ResultFold},
-     *     {@link DoubleResult.Oks#extract()} in stream pipelines, or {@code ResultAssertions.assertOk(...)} in tests.
-     */
-    @Deprecated(forRemoval = true)
-    default double expectDouble() { throw new IllegalStateException("Called expectDouble on AnyResult that was not an Ok double variant"); }
 }

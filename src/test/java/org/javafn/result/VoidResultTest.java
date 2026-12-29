@@ -49,14 +49,6 @@ class VoidResultTest {
     }
 
     @Test
-    @SuppressWarnings("removal")
-    @DisplayName("expectErr throws exception when VoidResult is Ok")
-    void testExpectErrFailure() {
-        var res = VoidResult.ok();
-        assertThrows(IllegalStateException.class, res::expectErr);
-    }
-
-    @Test
     @DisplayName("withContext on Ok returns the same instance")
     void testWithContextOkReturnsSameInstance() {
         var res = VoidResult.ok();

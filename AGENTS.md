@@ -28,7 +28,7 @@ Guidance for AI coding assistants working in `javafn` (`org.javafn:javafn`).
 
 ## 2. Design Philosophy
 
-1. **Compile-time, type-safe error handling:** Encode recoverable failure in return types (`Result<T>`) rather than unchecked exceptions or nullable returns. Prefer exhaustive sealed-type pattern matching (`if (res instanceof Ok<T> ok) ... else if (res instanceof Err<T> err) ... else throw Expect.exhaustiveMatchOnSealedType(...)`) over runtime-throwing unwraps (`expectOk` / `expectErr` are deprecated for removal).
+1. **Compile-time, type-safe error handling:** Encode recoverable failure in return types (`Result<T>`) rather than unchecked exceptions or nullable returns. Use exhaustive sealed-type pattern matching (`if (res instanceof Ok<T> ok) ... else if (res instanceof Err<T> err) ... else throw Expect.exhaustiveMatchOnSealedType(...)`) — runtime-throwing `expect*` unwraps have been removed.
 2. **Errors for recovery, exceptions for exceptional state:**
    - Recoverable/expected failures (validation, I/O, parsing, domain failures) flow as `Result` / `Failure`.
    - True `java.lang.Error`s and unrecoverable bugs remain uncaught exceptions.

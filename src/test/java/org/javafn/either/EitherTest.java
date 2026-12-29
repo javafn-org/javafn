@@ -226,16 +226,4 @@ class EitherTest {
         assertEquals(2, count[0]);
     }
 
-    @Test
-    @SuppressWarnings("removal")
-    @DisplayName("expectLeft/expectRight return on matching variant and throw when variant is wrong")
-    void testUnsafeExpects() {
-        Either<Integer, String> eitherRight = Either.right("hello");
-        assertEquals("hello", eitherRight.expectRight());
-        assertThrows(IllegalStateException.class, eitherRight::expectLeft);
-
-        Either<Integer, String> eitherLeft = Either.left(42);
-        assertEquals(42, eitherLeft.expectLeft());
-        assertThrows(IllegalStateException.class, eitherLeft::expectRight);
-    }
 }

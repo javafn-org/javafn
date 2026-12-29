@@ -128,34 +128,6 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 	default boolean isRight() { return false; }
 
 	/**
-	 * Unsafe operation that accesses the left value or throws an exception if this is a {@link Right}.
-	 *
-	 * @deprecated Unsafe runtime unwrap; scheduled for removal. Use {@link #reduce(Function, Function)},
-	 * {@link #use(Consumer, Consumer)}, {@link #optLeft()}, or exhaustive pattern matching on
-	 * {@link Left}/{@link Right} instead. In unit tests, use {@code org.javafn.either.EitherAssertions#assertLeft}.
-	 * @return the left value in this Either
-	 * @throws IllegalStateException if this Either is not actually a Left
-	 */
-	@Deprecated(forRemoval = true)
-	default L expectLeft() {
-		throw new IllegalStateException("Expected Either to be a Left instance, but it was not");
-	}
-
-	/**
-	 * Unsafe operation that accesses the right value or throws an exception if this is a {@link Left}.
-	 *
-	 * @deprecated Unsafe runtime unwrap; scheduled for removal. Use {@link #reduce(Function, Function)},
-	 * {@link #use(Consumer, Consumer)}, {@link #optRight()}, or exhaustive pattern matching on
-	 * {@link Left}/{@link Right} instead. In unit tests, use {@code org.javafn.either.EitherAssertions#assertRight}.
-	 * @return the right value in this Either
-	 * @throws IllegalStateException if this Either is not actually a Right
-	 */
-	@Deprecated(forRemoval = true)
-	default R expectRight() {
-		throw new IllegalStateException("Expected Either to be a Right instance, but it was not");
-	}
-
-	/**
 	 * Get the non-null left value of this {@code Either} wrapped in an {@link Optional}, or an empty
 	 * {@link Optional} if this {@code Either} is not a {@link Left} or the wrapped left value is {@code null}.
 	 *
@@ -326,9 +298,6 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 		 */
 		public <Z> Either<L, Z> into() { return left(value); }
 
-		@Deprecated(forRemoval = true)
-		@Override public L expectLeft() { return value; }
-
 		@Override public Optional<L> optLeft() { return Optional.ofNullable(value); }
 
 		@Override public <P, Q> Either<P, Q> map(Function<L, P> fnLeft, Function<R, Q> fnRight) {
@@ -385,9 +354,6 @@ public sealed interface Either<L, R> permits Either.Left, Either.Right {
 		 * @return a {@link Right} carrying the same value with left type {@code Z}
 		 */
 		public <Z> Either<Z, R> into() { return right(value); }
-
-		@Deprecated(forRemoval = true)
-		@Override public R expectRight() { return value; }
 
 		@Override public Optional<R> optRight() { return Optional.ofNullable(value); }
 
