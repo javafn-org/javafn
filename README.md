@@ -87,7 +87,7 @@ final Long sum = userSuppliedNumbers.stream()       // Stream<String>
 
 The only major limitation here is that we can't specify which exceptions we're interested in.  We can't be generic over the types we catch, therefore, the implementation for all functions wraps the call in a `...catch (final Exception x) ...` block that returns the caught exception as an Err.  We _could_ try to catch implementations of `Throwable`, but these are usually a sign that something major is wrong and shouldn't be handled by user code.  We could also accept a `Class` object, then in the catch, test if the caught exception is the one you're interested in and rethrow it otherwise.  This seems like a poor design choice.  Therefore, if you use the methods in `Try`, you will get a Result wrapping any Exception caught.
 
-Note that every `Err` wraps a `Failure` — a sealed, composable error tree (`StringFailure`, `ExceptionFailure`, `EnumFailure<E>`, `ContextualFailure`, `FailureSet`, plus a `non-sealed` `CustomFailure` leaf extension point). All methods in `Try` return `Result` values whose failures wrap the caught `Exception` in an `ExceptionFailure`.
+Note that every `Err` wraps a `Failure` — a sealed, composable error tree (`StringFailure`, `ExceptionFailure`, `ContextualFailure`, `FailureSet`, plus a `non-sealed` `CustomFailure` leaf extension point for domain-specific records or enums). All methods in `Try` return `Result` values whose failures wrap the caught `Exception` in an `ExceptionFailure`.
 
 ## Failure Formatting, Deduplication, and Logging
 

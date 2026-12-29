@@ -16,13 +16,16 @@ import static org.javafn.result.ResultAssertions.assertOk;
 
 class FailureTest {
 
-    enum TestError {
-        FILE_NOT_FOUND,
-        ACCESS_DENIED {
-            @Override
-            public String toString() {
-                return "custom-access-denied";
-            }
+    enum TestError implements Failure.CustomFailure {
+        FILE_NOT_FOUND("file not found"),
+        ACCESS_DENIED("access denied");
+
+        private final String message;
+        TestError(final String _message) { message = _message; }
+
+        @Override
+        public String message() {
+            return message;
         }
     }
 
@@ -34,7 +37,7 @@ class FailureTest {
     }
 
     // -----------------------------------------------------------------------
-    // Leaf construction: StringFailure, ExceptionFailure, EnumFailure, CustomFailure
+    // Leaf construction: StringFailure, ExceptionFailure, CustomFailure
     // -----------------------------------------------------------------------
 
     @Test
@@ -80,26 +83,7 @@ class FailureTest {
     }
 
     @Test
-    @DisplayName("EnumFailure captures enum, exposes declaring class via type(), and delegates toString()")
-    void testEnumFailure() {
-        var err = Failure.from(TestError.FILE_NOT_FOUND);
-        assertInstanceOf(Failure.EnumFailure.class, err);
-        assertEquals(TestError.FILE_NOT_FOUND, err.error());
-        assertEquals(TestError.class, err.type());
-        assertEquals("FILE_NOT_FOUND", err.message());
-        assertEquals("FILE_NOT_FOUND", err.toString());
-        assertTrue(err.ownException().isEmpty());
-
-        // Enum constant with a class body should still report the declaring enum class via type()
-        var bodyErr = Failure.from(TestError.ACCESS_DENIED);
-        assertEquals(TestError.class, bodyErr.type());
-        assertEquals("ACCESS_DENIED", bodyErr.message());
-
-        assertThrows(NullPointerException.class, () -> new Failure.EnumFailure<>(null));
-    }
-
-    @Test
-    @DisplayName("CustomFailure acts as a LeafFailure and composes with context, joined, joining, and fail")
+    @DisplayName("CustomFailure records and enums act as LeafFailure and compose with context, joined, and fail")
     void testCustomFailure() {
         var domain = new DomainError(403, "forbidden resource");
         assertInstanceOf(Failure.LeafFailure.class, domain);
@@ -115,6 +99,16 @@ class FailureTest {
         assertEquals("[403] forbidden resource\nsecondary failure", grouped.message());
 
         assertSame(domain, assertErr(domain.fail()));
+
+        // Enum implementing CustomFailure works directly without a wrapper or overload ambiguity
+        var enumErr = TestError.FILE_NOT_FOUND;
+        assertInstanceOf(Failure.LeafFailure.class, enumErr);
+        assertEquals("file not found", enumErr.message());
+        assertSame(enumErr, assertErr(Result.err(enumErr)));
+        assertEquals("path '/tmp/a': file not found",
+                assertErr(Result.err(enumErr, "path '%s'", "/tmp/a")).message());
+        assertEquals(Optional.of(TestError.FILE_NOT_FOUND),
+                enumErr.withContext("loading").findFirst(TestError.class));
     }
 
     // -----------------------------------------------------------------------
@@ -270,7 +264,7 @@ class FailureTest {
     }
 
     @Test
-    @DisplayName("static from and fail factories support formatted context messages for exceptions and enums")
+    @DisplayName("static from and fail factories support formatted context messages for exceptions")
     void testStaticFromAndFailWithContext() {
         var ex = new IOException("io");
         Failure.ContextualFailure exCtx = Failure.from(ex, "reading '%s' (attempt %d)", "cfg.toml", 2);
@@ -279,20 +273,12 @@ class FailureTest {
         assertSame(ex, exCtx.exceptionOrNull());
         assertThrows(NullPointerException.class, () -> Failure.from(ex, null));
 
-        Failure.ContextualFailure enumCtx = Failure.from(TestError.FILE_NOT_FOUND, "path '%s'", "/tmp/a");
-        assertEquals("path '/tmp/a': FILE_NOT_FOUND", enumCtx.message());
-        assertEquals(Optional.of(TestError.FILE_NOT_FOUND), enumCtx.findEnum(TestError.class));
-        assertThrows(NullPointerException.class, () -> Failure.from(TestError.FILE_NOT_FOUND, null));
-
         assertEquals("msg", assertErr(Failure.fail("msg")).message());
         assertEquals("code 500", assertErr(Failure.fail("code %d", 500)).message());
         assertEquals("m1\nm2", assertErr(Failure.fail(List.of("m1", "m2"))).message());
         assertSame(ex, assertErr(Failure.fail(ex)).exception().orElseThrow());
         assertEquals("reading 'cfg.toml': IOException: io",
                 assertErr(Failure.fail(ex, "reading '%s'", "cfg.toml")).message());
-        assertEquals("FILE_NOT_FOUND", assertErr(Failure.fail(TestError.FILE_NOT_FOUND)).message());
-        assertEquals("path '/tmp/a': FILE_NOT_FOUND",
-                assertErr(Failure.fail(TestError.FILE_NOT_FOUND, "path '%s'", "/tmp/a")).message());
     }
 
     @Test

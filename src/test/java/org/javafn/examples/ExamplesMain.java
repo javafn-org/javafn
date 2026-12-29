@@ -44,8 +44,14 @@ public class ExamplesMain {
 
     private static final Random RAND = new Random();
 
-    public enum DomainError { INVALID_INPUT, FOO_NOT_FOUND, RANDOM_ERROR
-        ;
+    public enum DomainError implements Failure.CustomFailure {
+        INVALID_INPUT, FOO_NOT_FOUND, RANDOM_ERROR;
+
+        @Override
+        public String message() {
+            return name();
+        }
+
         public void doDomainSpecificLogging() {}
     }
 
@@ -134,8 +140,7 @@ public class ExamplesMain {
 
         // Recover with a fallback operation that can itself fail
         final Result<Bar> maybeRecovered = resBar.flatRecover(err -> {
-            if (err instanceof Failure.EnumFailure<?> domainErr &&
-                    domainErr.error().equals(DomainError.FOO_NOT_FOUND)) {
+            if (err.findFirst(DomainError.class).filter(DomainError.FOO_NOT_FOUND::equals).isPresent()) {
                 return doWork(new Foo("Try again with good Foo"));
             }
             return Result.err(err);
@@ -464,13 +469,13 @@ public class ExamplesMain {
         final Failure b = Failure.from("code %d, '%s' not found",
                 404, "client_requested_file");
 
-        // From an exception or enum
+        // From an exception, or a custom Failure leaf (e.g. an enum or record implementing Failure.CustomFailure)
         final Failure c = Failure.from(new NumberFormatException("not a number"));
-        final Failure d = Failure.from(DomainError.INVALID_INPUT);
+        final Failure d = DomainError.INVALID_INPUT;
 
         // Add context or join several errors into one
         final Failure contextual = b.withContext("while fetching report");
-        final Failure combined = Failure.joined(a, contextual, c);
+        final Failure combined = Failure.joined(a, contextual, c, d);
         final String msg = combined.message();
 
         // Turn any Failure into an Err Result (also failInt/failLong/failDouble/failVoid)
@@ -479,8 +484,7 @@ public class ExamplesMain {
         // Inspect specific error implementations when needed
         if (c instanceof Failure.ExceptionFailure x) {
             x.error().printStackTrace();
-        } else if (c instanceof Failure.EnumFailure<?> e
-                && e.error() instanceof DomainError de) {
+        } else if (c instanceof DomainError de) {
             de.doDomainSpecificLogging();
         } else {
             System.err.println(c.message());

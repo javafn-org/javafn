@@ -12,15 +12,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FailureTraversalTest {
 
-    enum HttpCode {
+    enum HttpCode implements Failure.CustomFailure {
         BAD_REQUEST,
         NOT_FOUND,
-        CONFLICT
+        CONFLICT;
+
+        @Override
+        public String message() {
+            return name();
+        }
     }
 
-    enum AuthCode {
+    enum AuthCode implements Failure.CustomFailure {
         EXPIRED_TOKEN,
-        FORBIDDEN
+        FORBIDDEN;
+
+        @Override
+        public String message() {
+            return name();
+        }
     }
 
     record AuditError(String auditId, String detail) implements Failure.CustomFailure {
@@ -52,7 +62,7 @@ class FailureTraversalTest {
         var leaf1 = Failure.from("leaf-1");
         assertEquals(List.of(leaf1), leaf1.walk().toList());
 
-        var leaf2 = Failure.from(HttpCode.NOT_FOUND);
+        var leaf2 = HttpCode.NOT_FOUND;
         var leaf3 = new AuditError("AUD-1", "missing signature");
         var innerCtx = leaf2.withContext("inner");
         var innerList = Failure.joined(innerCtx, leaf3);
@@ -70,7 +80,7 @@ class FailureTraversalTest {
     void testLeaves() {
         var strErr = Failure.from("plain");
         var exErr = Failure.from(new IOException("disk"));
-        var enumErr = Failure.from(HttpCode.BAD_REQUEST);
+        var enumErr = HttpCode.BAD_REQUEST;
         var customErr = new AuditError("AUD-2", "invalid hash");
 
         var tree = Failure.joined(
@@ -96,7 +106,7 @@ class FailureTraversalTest {
         var str2 = Failure.from("second string");
         var audit1 = new AuditError("AUD-1", "first audit");
         var audit2 = new AuditError("AUD-2", "second audit");
-        var enumErr = Failure.from(HttpCode.CONFLICT);
+        var enumErr = HttpCode.CONFLICT;
 
         var ctx1 = str1.withContext("c1");
         var innerList = Failure.joined(audit1, str2);
@@ -107,10 +117,12 @@ class FailureTraversalTest {
         assertEquals(List.of(str1, str2), root.findAll(Failure.StringFailure.class).toList());
         assertEquals(Optional.of(str1), root.findFirst(Failure.StringFailure.class));
 
-        // CustomFailure subtype and CustomFailure interface
+        // CustomFailure subtypes (record and enum) and CustomFailure interface
         assertEquals(List.of(audit1, audit2), root.findAll(AuditError.class).toList());
         assertEquals(Optional.of(audit1), root.findFirst(AuditError.class));
-        assertEquals(List.of(audit1, audit2), root.findAll(Failure.CustomFailure.class).toList());
+        assertEquals(List.of(HttpCode.CONFLICT), root.findAll(HttpCode.class).toList());
+        assertEquals(Optional.of(HttpCode.CONFLICT), root.findFirst(HttpCode.class));
+        assertEquals(List.of(audit1, enumErr, audit2), root.findAll(Failure.CustomFailure.class).toList());
 
         // Branch variants
         assertEquals(List.of(root, ctx1), root.findAll(Failure.ContextualFailure.class).toList());
@@ -137,7 +149,7 @@ class FailureTraversalTest {
     void testExceptionsEmpty() {
         var tree = Failure.joined(
                 Failure.from("no exception here"),
-                Failure.from(HttpCode.BAD_REQUEST),
+                HttpCode.BAD_REQUEST,
                 new AuditError("AUD-3", "clean")
         ).withContext("validation");
 
@@ -191,35 +203,30 @@ class FailureTraversalTest {
     }
 
     // -----------------------------------------------------------------------
-    // findEnums(Class) & findEnum(Class)
+    // Enum CustomFailure lookup via findAll(Class) & findFirst(Class)
     // -----------------------------------------------------------------------
 
     @Test
-    @DisplayName("findEnums and findEnum filter by requested enum class in pre-order across nested trees")
-    void testFindEnumsAndFindEnum() {
+    @DisplayName("findAll and findFirst filter enum CustomFailure types in pre-order across nested trees")
+    void testFindEnumCustomFailures() {
         var tree = Failure.joined(
                 Failure.from("non-enum"),
-                Failure.from(AuthCode.EXPIRED_TOKEN).withContext("auth"),
+                AuthCode.EXPIRED_TOKEN.withContext("auth"),
                 Failure.joined(
-                        Failure.from(HttpCode.NOT_FOUND),
-                        Failure.from(AuthCode.FORBIDDEN),
-                        Failure.from(HttpCode.CONFLICT).withContext("write")
+                        HttpCode.NOT_FOUND,
+                        AuthCode.FORBIDDEN,
+                        HttpCode.CONFLICT.withContext("write")
                 ).withContext("request")
         ).withContext("gateway");
 
-        assertEquals(List.of(HttpCode.NOT_FOUND, HttpCode.CONFLICT), tree.findEnums(HttpCode.class).toList());
-        assertEquals(Optional.of(HttpCode.NOT_FOUND), tree.findEnum(HttpCode.class));
+        assertEquals(List.of(HttpCode.NOT_FOUND, HttpCode.CONFLICT), tree.findAll(HttpCode.class).toList());
+        assertEquals(Optional.of(HttpCode.NOT_FOUND), tree.findFirst(HttpCode.class));
 
-        assertEquals(List.of(AuthCode.EXPIRED_TOKEN, AuthCode.FORBIDDEN), tree.findEnums(AuthCode.class).toList());
-        assertEquals(Optional.of(AuthCode.EXPIRED_TOKEN), tree.findEnum(AuthCode.class));
+        assertEquals(List.of(AuthCode.EXPIRED_TOKEN, AuthCode.FORBIDDEN), tree.findAll(AuthCode.class).toList());
+        assertEquals(Optional.of(AuthCode.EXPIRED_TOKEN), tree.findFirst(AuthCode.class));
 
-        // Enum type not present in tree
         var stringOnly = Failure.from("just text");
-        assertEquals(List.of(), stringOnly.findEnums(HttpCode.class).toList());
-        assertTrue(stringOnly.findEnum(HttpCode.class).isEmpty());
-
-        // Null guard
-        assertThrows(NullPointerException.class, () -> tree.findEnums(null));
-        assertThrows(NullPointerException.class, () -> tree.findEnum(null));
+        assertEquals(List.of(), stringOnly.findAll(HttpCode.class).toList());
+        assertTrue(stringOnly.findFirst(HttpCode.class).isEmpty());
     }
 }

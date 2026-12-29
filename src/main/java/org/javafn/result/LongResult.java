@@ -116,30 +116,6 @@ public sealed interface LongResult extends AnyResult<Long, LongResult> permits L
             final Object... args) {
         return new Err(Failure.from(e, contextFormat, args));
     }
-    /**
-     * Create a new {@link Err} wrapping an enum value.
-     *
-     * @param e the enum value
-     * @param <E> the enum type
-     * @return a new {@link Err}
-     */
-    static <E extends Enum<E>> @NonNull Err err(@NonNull final E e) { return new Err(Failure.from(e)); }
-    /**
-     * Create a new {@link Err} wrapping an enum value with a formatted context message.
-     *
-     * @param e the enum value
-     * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
-     * @param args optional format arguments
-     * @param <E> the enum type
-     * @return a new {@link Err} wrapping {@code e} with context
-     */
-    static <E extends Enum<E>> @NonNull Err err(
-            @NonNull final E e,
-            @NonNull @PrintFormat final String contextFormat,
-            final Object... args) {
-        return new Err(Failure.from(e, contextFormat, args));
-    }
-
     @Override default LongResult res() { return this; }
 
     /**

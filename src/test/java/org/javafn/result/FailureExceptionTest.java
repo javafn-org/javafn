@@ -15,7 +15,10 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class FailureExceptionTest {
 
-	enum Code { INVALID, DENIED }
+	enum Code implements Failure.CustomFailure {
+		INVALID, DENIED;
+		@Override public String message() { return name(); }
+	}
 
 	record PlainCustomFailure(String text) implements Failure.CustomFailure {
 		@Override
@@ -45,10 +48,10 @@ class FailureExceptionTest {
 	void testZeroExceptions() {
 		final Failure[] trees = {
 				Failure.from("plain failure"),
-				Failure.from(Code.INVALID),
+				Code.INVALID,
 				new PlainCustomFailure("custom leaf"),
 				Failure.from("leaf").withContext("outer"),
-				Failure.joined(Failure.from("a"), Failure.from(Code.DENIED)).withContext("batch")
+				Failure.joined(Failure.from("a"), Code.DENIED).withContext("batch")
 		};
 
 		for (final Failure tree : trees) {
@@ -172,7 +175,7 @@ class FailureExceptionTest {
 		final var tree = Failure.joined(
 				Failure.from("validation warning"),
 				Failure.from(io),
-				Failure.from(Code.INVALID)
+				Code.INVALID
 		);
 
 		// Observation unwraps the single real exception directly

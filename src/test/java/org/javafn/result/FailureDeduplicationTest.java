@@ -18,7 +18,10 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class FailureDeduplicationTest {
 
-	enum Reason { MISSING, EXPIRED }
+	enum Reason implements Failure.CustomFailure {
+		MISSING, EXPIRED;
+		@Override public String message() { return name(); }
+	}
 
 	// -----------------------------------------------------------------------
 	// ExceptionFailure value equality & hashCode
@@ -129,7 +132,7 @@ class FailureDeduplicationTest {
 				Failure.from(new IOException("Connection refused")),
 				Failure.from("bad header"),
 				Failure.from(new IOException("Connection refused")),
-				Failure.from(Reason.MISSING),
+				Reason.MISSING,
 				Failure.from("bad header"),
 				Failure.from(new IOException("Connection refused"))
 		);
@@ -140,7 +143,7 @@ class FailureDeduplicationTest {
 		assertEquals(List.of(
 				Failure.from(new IOException("Connection refused")),
 				Failure.from("bad header"),
-				Failure.from(Reason.MISSING)
+				Reason.MISSING
 		), set.failures());
 
 		assertEquals("""

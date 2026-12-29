@@ -174,32 +174,6 @@ public sealed interface Result<OK> extends AnyResult<OK, Result<OK>> permits Res
         return new Err<>(Failure.from(e, contextFormat, args));
     }
     /**
-     * Create a new {@link Err} {@code Result} wrapping an enum value.
-     *
-     * @param e the enum value
-     * @param <E> the enum type
-     * @param <OK> the ok value type
-     * @return a new {@link Err} wrapping {@code e}
-     */
-    static <E extends Enum<E>, OK> @NonNull Err<OK> err(@NonNull final E e) { return new Err<>(Failure.from(e)); }
-    /**
-     * Create a new {@link Err} {@code Result} wrapping an enum value with a formatted context message.
-     *
-     * @param e the enum value
-     * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
-     * @param args optional format arguments
-     * @param <E> the enum type
-     * @param <OK> the ok value type
-     * @return a new {@link Err} wrapping {@code e} with context
-     */
-    static <E extends Enum<E>, OK> @NonNull Err<OK> err(
-            @NonNull final E e,
-            @NonNull @PrintFormat final String contextFormat,
-            final Object... args) {
-        return new Err<>(Failure.from(e, contextFormat, args));
-    }
-
-    /**
      * Wrap a possibly-null value in a {@code Result}, returning {@link Ok} when non-null or {@link Err}
      * with the formatted message when {@code null}.
      *

@@ -310,7 +310,14 @@ class AnyResultTest {
     // Covariant Err.withContext / Err.mapErr & contextual err() factories
     // -----------------------------------------------------------------------
 
-    enum SampleCode { NOT_FOUND }
+    enum SampleCode implements Failure.CustomFailure {
+        NOT_FOUND;
+
+        @Override
+        public String message() {
+            return name();
+        }
+    }
 
     @Test
     @DisplayName("Err.withContext and Err.mapErr return covariant Err types supporting chaining into .into*() conversions")
@@ -352,7 +359,7 @@ class AnyResultTest {
     }
 
     @Test
-    @DisplayName("contextual err() factories wrap Failure, Exception, and Enum with formatted context across all Result types")
+    @DisplayName("contextual err() factories wrap Failure (including custom enums) and Exception with formatted context across all Result types")
     void contextualErrFactoriesAcrossAllResultTypes() {
         var io = new java.io.IOException("disk");
         var base = Failure.from("leaf");
@@ -365,7 +372,7 @@ class AnyResultTest {
         assertSame(io, assertErr(rEx).exception().orElseThrow());
         assertSame(io, assertErr(rEx).exceptionOrNull());
         assertEquals("id 7: NOT_FOUND", assertErr(rEnum).message());
-        assertEquals(java.util.Optional.of(SampleCode.NOT_FOUND), assertErr(rEnum).findEnum(SampleCode.class));
+        assertEquals(java.util.Optional.of(SampleCode.NOT_FOUND), assertErr(rEnum).findFirst(SampleCode.class));
         assertEquals("outer ctx: leaf", assertErr(rAny).message());
 
         // Primitive & Void Result variants

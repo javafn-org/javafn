@@ -9,9 +9,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FailureFormattingTest {
 
-    enum ValidationCode {
+    enum ValidationCode implements Failure.CustomFailure {
         MISSING_FIELD,
-        OUT_OF_RANGE
+        OUT_OF_RANGE;
+        @Override public String message() { return name(); }
     }
 
     record MultilineCustomFailure(String body) implements Failure.CustomFailure {
@@ -40,7 +41,7 @@ class FailureFormattingTest {
     void testRootFailureSetUnbulleted() {
         var err = Failure.joined(
                 Failure.from("first error"),
-                Failure.from(ValidationCode.MISSING_FIELD).withContext("field 'name'"),
+                ValidationCode.MISSING_FIELD.withContext("field 'name'"),
                 Failure.from(new IOException("disk full"))
         );
 
@@ -58,7 +59,7 @@ class FailureFormattingTest {
     void testContextOverFailureSet() {
         var err = Failure.joined(
                 Failure.from("missing id"),
-                Failure.from(ValidationCode.OUT_OF_RANGE).withContext("age")
+                ValidationCode.OUT_OF_RANGE.withContext("age")
         ).withContext("validating record");
 
         assertEquals(

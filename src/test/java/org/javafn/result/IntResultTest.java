@@ -37,14 +37,13 @@ class IntResultTest {
         var res3 = IntResult.<RuntimeException>err(ex);
         assertEquals(ex, assertErr(res3).exception().orElseThrow());
 
-        // Enum err
-        enum MyError { FAIL }
-        var res4 = IntResult.<MyError>err(MyError.FAIL);
-        Failure res4Err = assertErr(res4);
-        assertInstanceOf(Failure.EnumFailure.class, res4Err);
-        Failure.EnumFailure<? extends Enum<?>> res4ErrEnum = (Failure.EnumFailure<?>) assertErr(res4);
-        assertEquals(MyError.class, res4ErrEnum.type());
-        assertEquals(MyError.FAIL, res4ErrEnum.error());
+        // CustomFailure (enum) err
+        enum MyError implements Failure.CustomFailure {
+            FAIL;
+            @Override public String message() { return name(); }
+        }
+        var res4 = IntResult.err(MyError.FAIL);
+        assertSame(MyError.FAIL, assertErr(res4));
     }
 
     @Test

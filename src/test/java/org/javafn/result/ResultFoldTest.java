@@ -53,8 +53,11 @@ class ResultFoldTest {
     @Test
     @DisplayName("single error returns that exact Failure without wrapping in FailureSet")
     void testSingleError() {
-        enum MyErr { BAD }
-        final Failure expected = Failure.from(MyErr.BAD);
+        enum MyErr implements Failure.CustomFailure {
+            BAD;
+            @Override public String message() { return name(); }
+        }
+        final Failure expected = MyErr.BAD;
 
         final ResultFold fold = ResultFold.create();
         fold.add(Result.ok("ok"));

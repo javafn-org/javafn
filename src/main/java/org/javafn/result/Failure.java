@@ -20,8 +20,8 @@ import static org.javafn.result.Result.err;
 
 /**
  * A sealed, tree-structured failure type used by {@link Result} and its primitive/void counterparts
- * to represent and compose failures from multiple sources (messages, exceptions, enums, and
- * domain-specific {@link CustomFailure} leaves).
+ * to represent and compose failures from multiple sources (messages, exceptions, and
+ * domain-specific {@link CustomFailure} leaves such as custom records or enums).
  *
  * <p>A {@link Result} represents either a success ({@code Ok}) or a {@code Failure}. Branch
  * structure ({@link ContextualFailure} and {@link FailureSet}) is owned exclusively by
@@ -104,25 +104,6 @@ public sealed interface Failure
 	default <E extends Exception> @NonNull Optional<E> findException(@NonNull final Class<E> type) {
 		Objects.requireNonNull(type, "type must not be null");
 		return exceptions().filter(type::isInstance).map(type::cast).findFirst();
-	}
-
-	/**
-	 * Find all enum failure values of the given enum type carried anywhere in this failure tree.
-	 */
-	default <E extends Enum<E>> @NonNull Stream<E> findEnums(@NonNull final Class<E> enumType) {
-		Objects.requireNonNull(enumType, "enumType must not be null");
-		return leaves()
-				.filter(EnumFailure.class::isInstance)
-				.map(e -> ((EnumFailure<?>) e).error())
-				.filter(enumType::isInstance)
-				.map(enumType::cast);
-	}
-
-	/**
-	 * Find the first enum failure value of the given enum type carried anywhere in this failure tree.
-	 */
-	default <E extends Enum<E>> @NonNull Optional<E> findEnum(@NonNull final Class<E> enumType) {
-		return findEnums(enumType).findFirst();
 	}
 
 	/* ── Exception Inspection & Materialization ─────────────────────────────────── */
@@ -264,35 +245,6 @@ public sealed interface Failure
 	}
 
 	/**
-	 * Create a failed {@link Result} wrapping an {@link EnumFailure}.
-	 *
-	 * @param e the enum constant representing the failure
-	 * @param <E> the enum type
-	 * @param <O> the success value type of the returned {@link Result}
-	 * @return a failed {@link Result}
-	 */
-	static <E extends Enum<E>, O> @NonNull Result<O> fail(@NonNull final E e) {
-		return err(from(e));
-	}
-
-	/**
-	 * Create a failed {@link Result} wrapping an {@link EnumFailure} with a formatted context message.
-	 *
-	 * @param e the enum constant representing the failure
-	 * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
-	 * @param args optional format arguments
-	 * @param <E> the enum type
-	 * @param <O> the success value type of the returned {@link Result}
-	 * @return a failed {@link Result}
-	 */
-	static <E extends Enum<E>, O> @NonNull Result<O> fail(
-			@NonNull final E e,
-			@NonNull @PrintFormat final String contextFormat,
-			final Object... args) {
-		return err(from(e, contextFormat, args));
-	}
-
-	/**
 	 * Create a {@link StringFailure} from a message (and optional format arguments).
 	 *
 	 * @param errorMessage a {@link String#formatted(Object...)} format string
@@ -338,33 +290,6 @@ public sealed interface Failure
 			@NonNull @PrintFormat final String contextFormat,
 			final Object... args) {
 		return new ExceptionFailure(e).withContext(contextFormat, args);
-	}
-
-	/**
-	 * Create an {@link EnumFailure} from an enum constant.
-	 *
-	 * @param e the enum constant representing the failure
-	 * @param <E> the enum type
-	 * @return a new {@link EnumFailure}
-	 */
-	static <E extends Enum<E>> @NonNull EnumFailure<E> from(@NonNull final E e) {
-		return new EnumFailure<>(e);
-	}
-
-	/**
-	 * Create a {@link ContextualFailure} wrapping an {@link EnumFailure} with a formatted context message.
-	 *
-	 * @param e the enum constant representing the failure
-	 * @param contextFormat a {@link String#formatted(Object...)} format string (or plain message if {@code args} is empty)
-	 * @param args optional format arguments
-	 * @param <E> the enum type
-	 * @return a new {@link ContextualFailure} wrapping {@code e}
-	 */
-	static <E extends Enum<E>> @NonNull ContextualFailure from(
-			@NonNull final E e,
-			@NonNull @PrintFormat final String contextFormat,
-			final Object... args) {
-		return new EnumFailure<>(e).withContext(contextFormat, args);
 	}
 
 	/**
@@ -556,7 +481,7 @@ public sealed interface Failure
 	/* ── Leaf Variants (extensible only via CustomFailure) ──────────────────────── */
 
 	sealed interface LeafFailure extends Failure
-			permits StringFailure, ExceptionFailure, EnumFailure, CustomFailure {
+			permits StringFailure, ExceptionFailure, CustomFailure {
 
 		@Override
 		default @NonNull Stream<Failure> walk() {
@@ -646,26 +571,14 @@ public sealed interface Failure
 	}
 
 	/**
-	 * A {@link Failure} wrapping an {@link Enum} error code.
+	 * Extension point for domain-specific leaf failures — such as {@code record}s carrying domain
+	 * metadata (e.g., HTTP status codes, validation details) or {@code enum}s representing typed
+	 * domain error codes. Custom failures are always leaves; branch structure and tree formatting
+	 * remain owned by {@link Failure}.
 	 *
-	 * @param error the enum constant representing the failure
-	 * @param <E> the enum type
-	 */
-	record EnumFailure<E extends Enum<E>>(@NonNull E error) implements LeafFailure {
-		public EnumFailure {
-			Objects.requireNonNull(error, "error must not be null");
-		}
-
-		/** Return the declaring enum class. */
-		public @NonNull Class<E> type() { return error.getDeclaringClass(); }
-
-		@Override public @NonNull String message() { return error.name(); }
-		@Override public @NonNull String toString() { return message(); }
-	}
-
-	/**
-	 * Extension point for domain-specific leaf failures (e.g., carrying HTTP status codes or domain metadata).
-	 * Custom failures are always leaves; branch structure and tree formatting remain owned by {@link Failure}.
+	 * <p>Implementations should be immutable value types (such as {@code record}s or {@code enum}s)
+	 * with consistent {@code equals}/{@code hashCode} so deduplication in {@link FailureSet} and
+	 * {@code *ResultBatch} behaves predictably.</p>
 	 */
 	non-sealed interface CustomFailure extends LeafFailure {
 	}
@@ -945,7 +858,8 @@ public sealed interface Failure
 			@NonNull final LeafFailure leaf,
 			@NonNull final String contIndent,
 			final int count) {
-		final List<String> lines = splitLines(leaf.message());
+		final String raw = leaf.message();
+		final List<String> lines = splitLines(raw != null ? raw : "");
 		for (int i = 0; i < lines.size(); i++) {
 			if (i > 0) sb.append('\n').append(contIndent);
 			sb.append(lines.get(i));

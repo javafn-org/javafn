@@ -10,7 +10,7 @@ Guidance for AI coding assistants working in `javafn` (`org.javafn:javafn`).
 
 ### Core Modules & Packages
 - **`org.javafn.result`** — Sealed `Result<OK>` sum type (representing a success/`Ok` value or a `Failure`) plus unboxed specializations (`IntResult`, `LongResult`, `DoubleResult`, `VoidResult`) sharing common contracts (`AnyResult`, `AnyErrVariant`).
-  - **`Failure` & `FailureException`** — Composable, sealed error tree (`StringFailure`, `ExceptionFailure`, `EnumFailure`, `ContextualFailure`, `FailureSet`, plus `non-sealed` `CustomFailure` leaf extension point) with storage-time deduplication (`(xN)` occurrence counting) and native-Java `Throwable` materialization.
+  - **`Failure` & `FailureException`** — Composable, sealed error tree (`StringFailure`, `ExceptionFailure`, `ContextualFailure`, `FailureSet`, plus `non-sealed` `CustomFailure` leaf extension point for domain records/enums) with storage-time deduplication (`(xN)` occurrence counting) and native-Java `Throwable` materialization.
   - **`Try`** — Checked-exception bridges returning `Result` variants for seamless use in streams and lambdas.
   - **Batching & Folding** — `ResultBatch` (+ primitive/void variants) for product-type stream collection with bounded-memory failure deduplication, and `ResultFold` for accumulating multiple heterogeneous `Result` values into one combined outcome.
   - **`Results` (generated)** — Generated at build time into `build/generated/main/java` by `src/genSrc/java` (`genSrc` Gradle task), extracting JDK parsing utilities (e.g., `parseInt`, `parseLong`, `decode`) and rewriting throws to `Result` returns.
